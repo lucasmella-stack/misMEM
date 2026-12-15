@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { wallClock } from "./support/wall-clock.js";
 
 const ENGINE = fileURLToPath(new URL("..", import.meta.url));
 let dir: string;
@@ -24,7 +25,7 @@ function run(cli: string, args: string[]) {
     cwd: ENGINE,
     env: { ...process.env, MISMEM_DB: join(dir, "mem.db") },
     encoding: "utf8",
-    timeout: 60_000,
+    timeout: wallClock(60_000),
   });
 }
 
