@@ -14,6 +14,18 @@
   alternativa: los dos pasos compartirían un workspace entre dos ABI de Node y rompería
   `better-sqlite3`.
 
+### Un mismo turno se contaba dos veces en el conectoma
+
+- El servidor MCP le pide al modelo que llame a `reinforce` tras responder, y el hook `mismem-used` lo
+  llama en el `Stop` por el mismo turno. `reinforce` registra un turno en cada llamada, así que en una
+  instalación con hooks —la que deja el instalador— el turno, cada `use_count` y cada par se contaban
+  **dos veces**. Ese contador es el denominador del NPMI del conectoma, de modo que la asociación de
+  todos los pares salía desviada, y un denominador ya inflado no se puede recomponer hacia atrás.
+- Lo resuelve el hook y no el servidor: el servidor no sabe si el cliente tiene hooks, y el hook sí ve lo
+  que hizo el modelo. Si el último turno ya trae una llamada a `reinforce`, `mismem-used` se aparta y se
+  queda con los ids del modelo, que además son mejor señal. Un cliente sin hooks no pierde nada, porque
+  allí el modelo es el único que llama (#274).
+
 ### Los candidatos léxicos se ordenan por relevancia, y el gist pesa más que el detalle
 
 - `memories_fts` indexaba `gist` y `details` **sin pesos**, así que una palabra enterrada en el detalle

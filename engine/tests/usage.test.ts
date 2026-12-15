@@ -6,6 +6,7 @@ import {
   lastTurn,
   overlap,
   recalledMemories,
+  reinforcedInTurn,
   usedMemoryIds,
 } from "../src/hooks/usage.js";
 
@@ -23,6 +24,10 @@ const toolResult = (payload: unknown) => ({
   },
 });
 const hits = (...rows: Array<{ layer: string; id: string; text: string }>) => ({ hits: rows });
+const toolUse = (name: string) => ({
+  type: "assistant",
+  message: { content: [{ type: "tool_use", id: "u1", name, input: {} }] },
+});
 
 describe("lastTurn", () => {
   it("corta en el último mensaje escrito por la persona", () => {
@@ -51,6 +56,26 @@ describe("recalledMemories", () => {
 
   it("un resultado que no es de recall no aporta nada", () => {
     expect(recalledMemories([toolResult({ ok: true })])).toEqual([]);
+  });
+});
+
+describe("reinforcedInTurn", () => {
+  it("ve el reinforce que pidió el modelo, con el prefijo que le pone el cliente MCP", () => {
+    const lines = [user("pregunta"), toolUse("mcp__mismem__reinforce"), assistant("respuesta")];
+    expect(reinforcedInTurn(lines)).toBe(true);
+  });
+
+  it("lo ve también sin prefijo, que es como lo nombra un servidor por stdio", () => {
+    expect(reinforcedInTurn([user("p"), toolUse("reinforce")])).toBe(true);
+  });
+
+  it("es falso en un turno que no reforzó", () => {
+    const lines = [user("pregunta"), toolUse("mcp__mismem__recall"), assistant("respuesta")];
+    expect(reinforcedInTurn(lines)).toBe(false);
+  });
+
+  it("no toma por reinforce otra herramienta cuyo nombre lo termine", () => {
+    expect(reinforcedInTurn([user("p"), toolUse("auto_reinforce")])).toBe(false);
   });
 });
 
