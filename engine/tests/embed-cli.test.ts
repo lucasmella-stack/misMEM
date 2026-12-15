@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openDb } from "../src/store/db.js";
 import { crystallize } from "../src/memory/crystallize.js";
+import { wallClock } from "./support/wall-clock.js";
 
 const ENGINE = fileURLToPath(new URL("..", import.meta.url));
 let dir: string;
@@ -17,7 +18,7 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 // The case spawns a real process, so it gets the budget that subprocess already has.
-const SPAWNS = 60_000;
+const SPAWNS = wallClock(60_000);
 
 describe("mismem-embed", () => {
   it("la ayuda nombra el prefijo de documento, que es el único que invalida vectores", () => {
