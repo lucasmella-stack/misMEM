@@ -12,6 +12,7 @@ import {
   injectedMemories,
   lastTurn,
   recalledMemories,
+  reinforcedInTurn,
   usedMemoryIds,
   type UsageOptions,
 } from "./hooks/usage.js";
@@ -55,6 +56,15 @@ async function main(): Promise<void> {
     });
 
   const turn = lastTurn(lines);
+  // The model's own `reinforce` already counted this turn: counting it again would double the
+  // turn, every `use_count` and every pair. Its ids are the better signal, so the hook stands
+  // aside; a client without hooks loses nothing, because there the model is the only caller.
+  if (reinforcedInTurn(turn)) {
+    if (dryRun) {
+      console.log(JSON.stringify({ deferred: true, reason: "el modelo ya reforzó este turno" }, null, 2));
+    }
+    return;
+  }
   // What the model asked for plus what the injection hook put in front of it, without repeated ids.
   const porId = new Map(
     [...recalledMemories(turn), ...injectedMemories(turn)].map((m) => [m.id, m]),
