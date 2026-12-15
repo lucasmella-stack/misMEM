@@ -26,6 +26,17 @@
   queda con los ids del modelo, que además son mejor señal. Un cliente sin hooks no pierde nada, porque
   allí el modelo es el único que llama (#274).
 
+### Los candidatos léxicos se ordenan por relevancia, y el gist pesa más que el detalle
+
+- `memories_fts` indexaba `gist` y `details` **sin pesos**, así que una palabra enterrada en el detalle
+  puntuaba como la misma palabra en el resumen. Pasa a `bm25(memories_fts, 2, 1)`, barrido sobre el corpus
+  dorado: la ganancia es de una pregunta (254/432 a 255/432, MRR 0,54 a 0,55) y satura en 2, sin traer más
+  preguntas ajenas. El barrido está en [docs/recall.md](docs/recall.md) (#273).
+- Los episodios salían **por fecha y no por relevancia**: la consulta pedía el `rank` a FTS5, lo
+  transportaba hasta el final y lo descartaba, mientras las otras dos capas sí ordenaban por él. En modo
+  léxico el cambio es neutro —ahí la estricta casi nunca decide— y su efecto está en el semántico, donde el
+  rescate está apagado (#272).
+
 ### El job de tests corre también en Woodpecker
 
 - **El test del instalador "sin pnpm" perdía `node`** en la imagen `node:*-bookworm`, donde `node` y el
