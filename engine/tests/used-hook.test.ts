@@ -4,9 +4,12 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { wallClock } from "./support/wall-clock.js";
 
 const ENGINE = fileURLToPath(new URL("..", import.meta.url));
-const SPAWN_MS = 60_000;
+// Spawns the CLI through tsx, so it pays a TypeScript transform: the same scaling as the
+// other tests that launch a process.
+const SPAWN_MS = wallClock(60_000);
 let dir: string;
 
 beforeEach(() => {
