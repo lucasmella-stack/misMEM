@@ -75,15 +75,21 @@ export function lexicalCandidates(
      ORDER BY rank, t.id LIMIT @limit`,
   );
 
+  // A match in the gist is better evidence than one buried in the details, and FTS5 weighs
+  // both the same unless bm25() is told otherwise. Swept over the golden corpus: 1.5 and up
+  // win the same single question and saturate at 2, the smallest weight taking the whole
+  // gain. The sweep and its numbers are in docs/recall.md.
+  const GIST_WEIGHT = 2;
   const memoryStmt = db.prepare(
     `SELECT m.id, m.scope, m.gist AS text,
             m.gist || ' ' || COALESCE(m.details, '') AS search_text,
             m.salience, m.created_at,
-            m.last_accessed_at, m.salience_updated_at, rank AS fts_rank
+            m.last_accessed_at, m.salience_updated_at,
+            bm25(memories_fts, @gistWeight, 1.0) AS fts_rank
      FROM memories_fts f JOIN memories m ON m.rowid = f.rowid
      WHERE memories_fts MATCH @q ${input.scope ? "AND m.scope = @scope" : ""}
        AND ${excludeNoiseSql("m")}
-     ORDER BY rank, m.salience DESC, m.id LIMIT @limit`,
+     ORDER BY bm25(memories_fts, @gistWeight, 1.0), m.salience DESC, m.id LIMIT @limit`,
   );
 
   const episodeStmt = db.prepare(
@@ -91,7 +97,7 @@ export function lexicalCandidates(
      FROM episodes_fts f JOIN episodes e ON e.rowid = f.rowid
      WHERE episodes_fts MATCH @q ${input.scope ? "AND e.scope = @scope" : ""}
        AND e.consolidated_into IS NULL
-     ORDER BY e.created_at DESC, e.id LIMIT @limit`,
+     ORDER BY rank, e.created_at DESC, e.id LIMIT @limit`,
   );
 
   const run = (q: string): {
@@ -104,6 +110,7 @@ export function lexicalCandidates(
       q,
       scope: input.scope,
       limit: MEMORY_FTS_SCAN_LIMIT,
+      gistWeight: GIST_WEIGHT,
     }) as MemoryCandidate[],
     episodes: episodeStmt.all({ q, scope: input.scope, limit: CANDIDATE_POOL_LIMIT }) as RankedEpisode[],
   });
