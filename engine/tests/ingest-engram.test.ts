@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
 import { openDb } from "../src/store/db.js";
 import { migrateEngram, readEngramDb } from "../src/ingest/engram.js";
+import { wallClock } from "./support/wall-clock.js";
 
 const ENGINE = fileURLToPath(new URL("..", import.meta.url));
 let dir: string;
@@ -140,7 +141,7 @@ describe("mismem-migrate-engram", () => {
         cwd: ENGINE,
         env: { ...process.env, MISMEM_DB: target },
         encoding: "utf8",
-        timeout: 60_000,
+        timeout: wallClock(60_000),
       },
     );
 
