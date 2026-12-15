@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+### Los topes de reloj de los tests se adaptan a una máquina lenta
+
+- El job de Woodpecker, que corre en un servidor de casa con las dos versiones de Node a la vez,
+  fallaba por **timeout** en `ingest-engram` e `installer` con el código en verde: un test que lanza
+  un proceso tarda ahí entre 8 y 17 veces lo que en una portátil (el CLI de `mismem-migrate-engram`
+  corre en 1,2 s y se cortaba a los 20 s). Los topes pasan por `wallClock()`
+  (`engine/tests/support/wall-clock.ts`), que los multiplica por `MISMEM_TEST_SLOWNESS`: en una
+  portátil no cambia nada —los 3 s de socket de `server-http` siguen siendo 3 s, que es a propósito,
+  porque un hijo colgado tiene que fallar rápido— y el pipeline pone `6`. Serializar la matriz no es
+  alternativa: los dos pasos compartirían un workspace entre dos ABI de Node y rompería
+  `better-sqlite3`.
+
 ### Los candidatos léxicos se ordenan por relevancia, y el gist pesa más que el detalle
 
 - `memories_fts` indexaba `gist` y `details` **sin pesos**, así que una palabra enterrada en el detalle
