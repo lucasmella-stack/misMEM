@@ -2,16 +2,8 @@
 
 ## Sin publicar
 
-### Los episodios pendientes vuelven a salir por fecha
+## 0.9.2 — 2026-12-16
 
-- Ordenarlos por relevancia entró en la 0.9.1 sin su `mismem-bench`, y medido después **no aporta nada y
-  añade ruido**: sobre el corpus dorado deja las cifras idénticas (255/432, 4/48 preguntas ajenas con y sin
-  el cambio, suelo de `coloquial` en 27 igual de verde), y sobre el banco privado no suma un acierto en
-  ningún grupo —literal 75/80, paráfrasis 25/80— mientras sube los recuerdos devueltos a preguntas ajenas
-  de 30 a 41, un 37 % más de material para consultas que no deberían devolver nada. Eso pesa porque el hook
-  de inyección mete ese resultado en cada prompt. El **peso del gist** de la misma versión sí aporta la
-  ganancia de una pregunta y se queda: medido por separado, con los episodios por fecha el dorado sigue en
-  255/432.
 ### El error de un banco roto ya no imprime parte del banco
 
 - `mismem-bench` llevaba el mensaje de `JSON.parse` tal cual, y Node mete en algunos de esos mensajes una
@@ -58,16 +50,18 @@
   queda con los ids del modelo, que además son mejor señal. Un cliente sin hooks no pierde nada, porque
   allí el modelo es el único que llama (#274).
 
-### Los candidatos léxicos se ordenan por relevancia, y el gist pesa más que el detalle
+### El gist pesa más que el detalle en la búsqueda
 
 - `memories_fts` indexaba `gist` y `details` **sin pesos**, así que una palabra enterrada en el detalle
   puntuaba como la misma palabra en el resumen. Pasa a `bm25(memories_fts, 2, 1)`, barrido sobre el corpus
   dorado: la ganancia es de una pregunta (254/432 a 255/432, MRR 0,54 a 0,55) y satura en 2, sin traer más
   preguntas ajenas. El barrido está en [docs/recall.md](docs/recall.md) (#273).
-- Los episodios salían **por fecha y no por relevancia**: la consulta pedía el `rank` a FTS5, lo
-  transportaba hasta el final y lo descartaba, mientras las otras dos capas sí ordenaban por él. En modo
-  léxico el cambio es neutro —ahí la estricta casi nunca decide— y su efecto está en el semántico, donde el
-  rescate está apagado (#272).
+- Los **episodios pendientes siguen saliendo por fecha**. Ordenarlos por relevancia se probó en esta misma
+  versión y se deshizo antes de publicarla (#272, revertido en #279): sobre el corpus dorado no movía nada
+  (255/432 y 4/48 ajenas con y sin él) y sobre el banco privado no sumaba un acierto en ningún grupo
+  —literal 75/80, paráfrasis 25/80— mientras subía los recuerdos devueltos a preguntas ajenas de 30 a 41, un
+  37 % más de material para consultas que no deberían devolver nada. Eso pesa porque el hook de inyección
+  mete ese resultado en cada prompt.
 
 ### El job de tests corre también en Woodpecker
 
