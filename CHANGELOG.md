@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+### `crystallize` aceptaba por MCP evidencias que el visor rechazaba
+
+- La comprobación de que las memorias de la evidencia **existan** y sean **del mismo ámbito** vivía sólo en
+  el visor (`crystallizeFromUi`). Por MCP, `crystallize` sólo pasaba Zod: un modelo podía dejar un rasgo
+  apoyado en memorias inexistentes o de otro ámbito, que nadie puede leer desde ahí.
+- La regla baja a `engine/src/memory/crystallize.ts`, así que la usan los dos caminos y hay una sola copia.
+  El visor sigue respondiendo **400** con el mismo mensaje; por MCP sale como error de la herramienta.
+- De paso, la evidencia repetida **deja de contar dos veces**: la misma memoria citada dos veces es una
+  sola prueba, y antes sumaba 2 a la fuerza del rasgo por MCP (el visor ya la deduplicaba).
+- `memoryScopes` (en `queries/memories.ts`) se queda sin consumidor y se retira.
 ### El visor dejaba la página con 72.512 px de scroll vacío
 
 - Una memoria importada de ChatGPT deja **un ámbito por conversación**: la barra lateral pintaba

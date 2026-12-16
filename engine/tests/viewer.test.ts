@@ -140,10 +140,15 @@ describe("viewer: /api/recent", () => {
   });
 
   it("recent con layer=trait pagina y devuelve el total del ámbito", () => {
-    crystallize(db, { scope: "a", name: "uno", evidence_memory_ids: ["mem_uno"] });
-    crystallize(db, { scope: "a", name: "dos", evidence_memory_ids: ["mem_dos"] });
-    crystallize(db, { scope: "a", name: "tres", evidence_memory_ids: ["mem_tres"] });
-    crystallize(db, { scope: "b", name: "ajeno", evidence_memory_ids: ["mem_ajeno"] });
+    const evidenciaEn = (scope: string) => {
+      const { id } = capture(db, { scope, body: "evidencia" });
+      return consolidate(db, { scope, gist: "evidencia", source_episode_ids: [id] }).memory_id;
+    };
+    const enA = evidenciaEn("a");
+    crystallize(db, { scope: "a", name: "uno", evidence_memory_ids: [enA] });
+    crystallize(db, { scope: "a", name: "dos", evidence_memory_ids: [enA] });
+    crystallize(db, { scope: "a", name: "tres", evidence_memory_ids: [enA] });
+    crystallize(db, { scope: "b", name: "ajeno", evidence_memory_ids: [evidenciaEn("b")] });
 
     const read = (query: string) => {
       const res = mockRes();
