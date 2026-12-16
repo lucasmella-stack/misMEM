@@ -18,6 +18,13 @@
   ventana del texto que falló (`Unexpected token 'c', ..."literal":cuanto le "...`). El banco es privado y
   sale de la memoria de cada persona, así que ese fragmento podía acabar pegado en un issue o en una PR
   pública. Ahora el error dice la línea y qué campos fallaron, nunca su contenido.
+### El escapado de FTS5 tiene test
+
+- `escapeFts` no lo nombraba ningún test y ninguna consulta de la suite llevaba sintaxis de FTS5. Ahora hay
+  nueve casos que fijan la invariante medida: ninguna consulta de una persona llega a FTS5 como expresión,
+  porque la tokenización parte por todo lo que no sea letra o número y descarta `AND`, `OR` y `NOT` por
+  cortos; `NEAR` es el único operador que sobrevive, y el entrecomillado lo convierte en palabra. El test de
+  `escapeFts` se verificó rompiendo `quoteFts` a propósito.
 
 ### El install de CI aguanta un enlace flojo
 
