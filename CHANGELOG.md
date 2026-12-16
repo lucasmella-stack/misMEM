@@ -2,6 +2,23 @@
 
 ## Sin publicar
 
+### Los scripts no vuelven a mentir por `pipefail`
+
+- **El instalador reportaba mudo a un servidor MCP que respondía.** La comprobación final canalizaba el
+  servidor hacia `grep -q`, que deja de leer con la coincidencia: el servidor moría por SIGPIPE y
+  `set -euo pipefail` daba el pipeline por fallido. Es el mismo fallo que ya se arregló en `port_taken`, en
+  el mismo script. Ahora se juzga por lo que respondió, con `case`, y no por el código de salida de la
+  tubería.
+- **Un test estático lo impide de ahora en más**: `engine/tests/shell-scripts.test.ts` falla si un script con
+  `pipefail` canaliza hacia `grep -q`, `head` o `read`. `shellcheck --severity=error`, que es lo que corre en
+  CI, no conoce esta familia de bug.
+- Por prevención, el paso del gate que comprueba que el tarball lleve la interfaz deja de usar una tubería.
+  Hoy no falla —los `run` de los workflows van con `bash -e`, sin `pipefail`— pero se rompería en silencio en
+  cuanto alguien les ponga `shell: bash`.
+- El porqué queda en [`docs/standards/code-style.md`](docs/standards/code-style.md#shell) y la trampa en la
+  lista de `AGENTS.md`.
+
+
 ### El instalador veía libre un puerto ocupado
 
 - `port_taken` canalizaba `ss -ltn` hacia `grep -qE`, y con `set -euo pipefail` eso tiene una carrera:
