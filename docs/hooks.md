@@ -6,7 +6,7 @@ acordarse de pedir nada. Son opcionales; `scripts/install.sh` los configura si s
 | Hook | Evento | Qué hace |
 |---|---|---|
 | `mismem-inject` | `UserPromptSubmit` | Busca con el prompt y adelanta unos pocos recuerdos. Busca con `reinforce: false`: lo que el usuario no pidió no es uso. Se mantiene dormido hasta comprobar que el servidor expone `reinforce`, así que se puede configurar antes de desplegar |
-| `mismem-used` | `Stop` | Mira el último turno (lo que el modelo pidió con `recall` y lo que la inyección le puso delante) y refuerza sólo aquello cuyas palabras distintivas reaparecen en la respuesta. Es una aproximación: falla hacia no reforzar, salvo con un gist recortado por `recall` (ver abajo) |
+| `mismem-used` | `Stop` | Mira el último turno (lo que el modelo pidió con `recall` y lo que la inyección le puso delante) y refuerza sólo aquello cuyas palabras distintivas reaparecen en la respuesta. Es una aproximación: falla hacia no reforzar, salvo con un gist recortado por `recall` (ver abajo). Si el modelo ya reforzó en ese turno, se aparta (ver abajo) |
 
 Dos matices sobre esa aproximación:
 
@@ -31,6 +31,20 @@ imprime los ids y los ámbitos de lo que elegiría, sin mandar nada.
 Con `MISMEM_REINFORCE_ON_RECALL=off`, la saliencia pasa a seguir el uso en vez de la aparición. Conviene
 mirar antes qué reforzaría `mismem-used --dry-run` y, sólo entonces, apagarlo; las cifras y el motivo
 están en DEPLOY.md.
+
+## Quién cuenta el turno
+
+El servidor MCP le pide al modelo que llame a `reinforce` después de responder, porque un cliente sin
+hooks no tiene otra forma de reforzar. Donde el hook está puesto, los dos refuerzan el mismo turno, y
+`reinforce` registra un turno en cada llamada: el turno, cada `use_count` y cada par se contarían **dos
+veces**, y ese contador es el denominador del NPMI del conectoma.
+
+Lo resuelve el hook, no el servidor, porque el servidor no sabe si el cliente tiene hooks y el hook sí
+sabe lo que hizo el modelo: lee el transcript, y si el último turno ya trae una llamada a `reinforce`, no
+hace nada. Se queda con los ids del modelo, que además son mejor señal: el modelo sabe en qué se apoyó y
+el hook lo deduce de las palabras que reaparecen.
+
+`mismem-used --transcript <fichero> --dry-run` lo dice: cuando se aparta imprime `"deferred": true`.
 
 ## Cuándo cuenta que un recuerdo se usó
 

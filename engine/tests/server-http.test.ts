@@ -6,6 +6,7 @@ import { request } from "node:http";
 import { createServer as createNetServer, connect } from "node:net";
 import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
+import { wallClock } from "./support/wall-clock.js";
 
 // server-http.ts listens on import and reads its env at module load, so the only honest test of
 // "does the server bind bindHost() and enforce auth/Host" is a real child process.
@@ -37,8 +38,8 @@ interface Reply {
 }
 
 // Short on purpose: a firewall that drops packets or a hung child must fail fast, not hang the suite.
-const IO_TIMEOUT_MS = 3_000;
-const KILL_GRACE_MS = 3_000;
+const IO_TIMEOUT_MS = wallClock(3_000);
+const KILL_GRACE_MS = wallClock(3_000);
 
 // node:http, not fetch: undici forbids overriding the Host header, which is the point of one test.
 function send(

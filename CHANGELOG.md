@@ -2,6 +2,49 @@
 
 ## Sin publicar
 
+### El install de CI aguanta un enlace flojo
+
+- El agente de Woodpecker vive en un servidor de casa con el enlace por WiFi, y `pnpm install`
+  murió dos veces con `The operation was aborted due to timeout` **sin llegar a correr un test**.
+  El paso baja la concurrencia de red a 4 —el default de 16 es lo que satura un enlace débil— y
+  añade `npm_config_fetch_retries` y `npm_config_fetch_timeout`, para que un corte de segundos no
+  tire una corrida de diez minutos.
+
+### Los topes de reloj de los tests se adaptan a una máquina lenta
+
+- El job de Woodpecker, que corre en un servidor de casa con las dos versiones de Node a la vez,
+  fallaba por **timeout** en `ingest-engram` e `installer` con el código en verde: un test que lanza
+  un proceso tarda ahí entre 8 y 17 veces lo que en una portátil (el CLI de `mismem-migrate-engram`
+  corre en 1,2 s y se cortaba a los 20 s). Los topes pasan por `wallClock()`
+  (`engine/tests/support/wall-clock.ts`), que los multiplica por `MISMEM_TEST_SLOWNESS`: en una
+  portátil no cambia nada —los 3 s de socket de `server-http` siguen siendo 3 s, que es a propósito,
+  porque un hijo colgado tiene que fallar rápido— y el pipeline pone `6`. Serializar la matriz no es
+  alternativa: los dos pasos compartirían un workspace entre dos ABI de Node y rompería
+  `better-sqlite3`.
+
+### Un mismo turno se contaba dos veces en el conectoma
+
+- El servidor MCP le pide al modelo que llame a `reinforce` tras responder, y el hook `mismem-used` lo
+  llama en el `Stop` por el mismo turno. `reinforce` registra un turno en cada llamada, así que en una
+  instalación con hooks —la que deja el instalador— el turno, cada `use_count` y cada par se contaban
+  **dos veces**. Ese contador es el denominador del NPMI del conectoma, de modo que la asociación de
+  todos los pares salía desviada, y un denominador ya inflado no se puede recomponer hacia atrás.
+- Lo resuelve el hook y no el servidor: el servidor no sabe si el cliente tiene hooks, y el hook sí ve lo
+  que hizo el modelo. Si el último turno ya trae una llamada a `reinforce`, `mismem-used` se aparta y se
+  queda con los ids del modelo, que además son mejor señal. Un cliente sin hooks no pierde nada, porque
+  allí el modelo es el único que llama (#274).
+
+### Los candidatos léxicos se ordenan por relevancia, y el gist pesa más que el detalle
+
+- `memories_fts` indexaba `gist` y `details` **sin pesos**, así que una palabra enterrada en el detalle
+  puntuaba como la misma palabra en el resumen. Pasa a `bm25(memories_fts, 2, 1)`, barrido sobre el corpus
+  dorado: la ganancia es de una pregunta (254/432 a 255/432, MRR 0,54 a 0,55) y satura en 2, sin traer más
+  preguntas ajenas. El barrido está en [docs/recall.md](docs/recall.md) (#273).
+- Los episodios salían **por fecha y no por relevancia**: la consulta pedía el `rank` a FTS5, lo
+  transportaba hasta el final y lo descartaba, mientras las otras dos capas sí ordenaban por él. En modo
+  léxico el cambio es neutro —ahí la estricta casi nunca decide— y su efecto está en el semántico, donde el
+  rescate está apagado (#272).
+
 ### El job de tests corre también en Woodpecker
 
 - **El test del instalador "sin pnpm" perdía `node`** en la imagen `node:*-bookworm`, donde `node` y el
@@ -11,6 +54,15 @@
   su caché. Una descarga cortada a medias hizo fallar una ejecución. Ahora usa la caché real (`COREPACK_HOME`).
 - **`.woodpecker/test.yaml`** repite el job `test` de `ci.yml` en el agente propio, con menos workers y
   un límite por test de 20 s: cuatro tests tardaban entre 5,1 y 8,4 s con las dos versiones de Node a la vez.
+
+### La consulta larga dejaba el recall sin parte semántica
+
+- **La consulta del `recall` no se recortaba antes de embeberla**, a diferencia de los documentos. Un
+  prompt largo (el hook de inyección manda el mensaje entero) superaba el contexto de EmbeddingGemma 2
+  (2048 tokens), el servidor rechazaba la petición y el `recall` seguía solo con la búsqueda léxica, sin
+  avisar. Ahora la consulta se corta al menor de 2000 caracteres y `MISMEM_EMBEDDING_MAX_CHARS`: medido
+  contra el servidor real, 2000 caracteres de JSON o base64 dan unos 1480 tokens, mientras que 4000 ya
+  pasaban de 2048. Tests en `tests/embeddings-provider.test.ts`.
 
 ## 0.9.1 — 2026-11-02
 

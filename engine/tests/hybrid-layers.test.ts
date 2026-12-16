@@ -223,10 +223,10 @@ describe("capas semánticas en el recall", () => {
     crystallize(db, { scope: "dev", name: "rasgo segundo", evidence_memory_ids: [memory] });
     crystallize(db, { scope: "dev", name: "rasgo tercero", evidence_memory_ids: [memory] });
 
-    const newer = capture(db, { scope: "dev", body: "despliegue del proxy" }).id;
-    const older = capture(db, { scope: "dev", body: "despliegue nocturno" }).id;
-    // Pending episodes are ranked by creation date, so the lexical order is fixed and the
-    // older one is the second lexical candidate.
+    const newer = capture(db, { scope: "dev", body: "despliegue nocturno" }).id;
+    const older = capture(db, { scope: "dev", body: "despliegue del proxy" }).id;
+    // Pending episodes are ranked by relevance, so the shorter body is the first lexical
+    // candidate and the older one stays the second; the dates only name them.
     db.prepare("UPDATE episodes SET created_at = ? WHERE id = ?").run(2, newer);
     db.prepare("UPDATE episodes SET created_at = ? WHERE id = ?").run(1, older);
 
