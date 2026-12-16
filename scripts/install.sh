@@ -746,11 +746,14 @@ fi
 
 step "Comprobación"
 INIT='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"install.sh","version":"0"}}}'
-if printf '%s\n' "$INIT" | timeout 20 "$RUN" mismem 2>/dev/null | grep -q '"serverInfo"'; then
-  say "  El servidor MCP responde."
-else
-  warn "El servidor MCP no respondió al initialize; prueba a mano: $RUN mismem"
-fi
+# Se juzga por lo que respondió, no por el código de salida de la tubería: canalizado hacia `grep -q`,
+# que deja de leer con la coincidencia, el servidor moría por SIGPIPE y pipefail daba el pipeline por
+# fallido, así que uno que había respondido perfecto se reportaba como mudo.
+MCP_REPLY="$(printf '%s\n' "$INIT" | timeout 20 "$RUN" mismem 2>/dev/null || true)"
+case "$MCP_REPLY" in
+  *'"serverInfo"'*) say "  El servidor MCP responde." ;;
+  *) warn "El servidor MCP no respondió al initialize; prueba a mano: $RUN mismem" ;;
+esac
 "$RUN" mismem-stats >/dev/null 2>&1 && say "  La base abre bien: $DB" || warn "mismem-stats falló; revisa $ENV_FILE"
 
 case ":$PATH:" in

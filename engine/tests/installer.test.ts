@@ -36,6 +36,7 @@ interface Sandbox {
   env: NodeJS.ProcessEnv;
   envFile: string;
   installer: string;
+  repo: string;
 }
 
 /** Every sandbox made, so afterEach can remove them: 228 of them had piled up in /tmp. */
@@ -79,6 +80,7 @@ function sandbox(stubLlama = true): Sandbox {
     bin,
     home,
     installer,
+    repo,
     envFile: join(home, ".config/mismem/env"),
     env: {
       PATH: `${bin}:${pnpmStub}:${process.env.PATH ?? ""}`,
@@ -204,6 +206,26 @@ describe("install.sh", () => {
       await install(box, ["--embeddings", "gemma"], { MISMEM_INSTALL_GEMMA_PORT: "18220" });
 
       expect(vigilados.map(huella)).toEqual(antes);
+    },
+    INSTALL_TIMEOUT_MS,
+  );
+
+  it(
+    "da por bueno un servidor MCP que responde mucho",
+    async () => {
+      const box = sandbox();
+      // The check piped the server into `grep -q`, which stops reading on the match: the server then
+      // dies of SIGPIPE and pipefail calls the pipeline failed, so a server that answered perfectly
+      // was reported as not answering. Anything it writes after serverInfo is enough to trigger it.
+      writeFileSync(
+        join(box.repo, "engine/dist/server.js"),
+        'process.stdout.write(JSON.stringify({ result: { serverInfo: { name: "mismem" } } }) + "\\n");\n' +
+          'for (let i = 0; i < 200000; i++) process.stdout.write("relleno " + i + "\\n");\n',
+      );
+
+      const { stdout } = await install(box, []);
+
+      expect(stdout).toContain("El servidor MCP responde");
     },
     INSTALL_TIMEOUT_MS,
   );
