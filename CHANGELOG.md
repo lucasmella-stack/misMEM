@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+### La tabla de variables de `DEPLOY.md` mentía en dos defaults
+
+- `MISMEM_HOOK_MAX_MEMORIES` decía `3` y el código usa **5** (`docs/hooks.md` ya explicaba por qué es 5);
+  `MISMEM_HOOK_MIN_SHARED` decía `3` y el código usa **2**.
+- Faltaba `MISMEM_INSTALL_GEMMA_PORT`, que `scripts/install.sh` sí lee, cuando `AGENTS.md` dice que esa
+  tabla es la lista completa.
+- `CONTRIBUTING.md` decía que el agente propio corre los tests con `--testTimeout=20000`; son **180000**.
+- Y lo que impide que vuelva a pasar: `engine/tests/deploy-env.test.ts` compara los defaults de los hooks
+  que están en la tabla con las constantes del código, y comprueba que toda `MISMEM_INSTALL_*` que lea el
+  instalador esté documentada.
 ### `crystallize` aceptaba por MCP evidencias que el visor rechazaba
 
 - La comprobación de que las memorias de la evidencia **existan** y sean **del mismo ámbito** vivía sólo en
