@@ -2,6 +2,27 @@
 
 ## Sin publicar
 
+### La imagen arm64 se construye en un runner arm64, sin emular
+
+- **Publicar dependía de qué emulador le tocara al runner.** El `linux/arm64` iba emulado con QEMU y el
+  `pnpm install` moría con SIGILL (exit 132) de forma intermitente: **4 fallos de 8 corridas**, todos resueltos
+  relanzando el mismo job sin tocar una línea. Costó la imagen de la 0.9.2, que quedó tageada sin publicar.
+- Tres explicaciones se probaron y cayeron: el digest de Node (falla también con el viejo),
+  `setup-qemu-action` (relanzado con ella puesta, pasa) y cuál emulador toca (con el de buildkit falló 2 de 2,
+  pero con el del host pasó 4 y falló 2). Fijar la versión de QEMU tampoco habría servido: `tonistiigi/binfmt:latest`
+  es hoy la 10.2.3, y los dos fallos del tag fueron con ésa.
+- **Así que se deja de emular.** `docker.yml` construye cada arquitectura en su runner nativo —`ubuntu-latest`
+  y `ubuntu-24.04-arm`, gratis en repos públicos—, cada job publica sólo por digest y un job `merge` arma la
+  lista de manifiestos con los tags, comprobando que traiga las dos arquitecturas. `setup-qemu-action`
+  desaparece de los dos workflows.
+- El gate hace lo mismo: `docker-build` vuelve a `linux/amd64` y nace `docker-build-arm64`, nativo, en las
+  ramas `chore/release-*` y en los PR con la etiqueta `needs-arm64`. Al ser nativo **además arranca la imagen
+  y espera a `/healthz`**, cosa que el build emulado no podía hacer.
+- `DEPLOY.md`, [`docs/standards/releases.md`](docs/standards/releases.md) y
+  [`docs/standards/security.md`](docs/standards/security.md) quedan al día: el `packages: write` ahora está en
+  dos jobs.
+
+
 ### Los scripts no vuelven a mentir por `pipefail`
 
 - **El instalador reportaba mudo a un servidor MCP que respondía.** La comprobación final canalizaba el
