@@ -3,7 +3,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "version": "0.9.3",
+  "version": "0.9.4",
   "description": "Cooperative persistent memory for LLMs via MCP — episodes → memories → traits over SQLite (FTS5 + Hebbian recall)",
   "mcpName": "io.github.lucasmella-stack/mismem",
   "type": "module",
