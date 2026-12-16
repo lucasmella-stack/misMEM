@@ -110,7 +110,10 @@ jobs:
         working-directory: engine
         run: |
           pnpm pack --pack-destination "$RUNNER_TEMP"
-          tar tzf "$RUNNER_TEMP"/*.tgz | grep -q '^package/dist/ui/index\.html$'
+          # Sin tubería a propósito: con pipefail, grep -q deja de leer y tar muere por SIGPIPE, que
+          # daría el paso por fallido con el fichero presente (docs/standards/code-style.md#shell).
+          tar tzf "$RUNNER_TEMP"/*.tgz > "$RUNNER_TEMP/listado.txt"
+          grep -q '^package/dist/ui/index\.html$' "$RUNNER_TEMP/listado.txt"
 
   docker-build:
     # A broken Dockerfile, or an image that builds but crashes at start, would otherwise only
