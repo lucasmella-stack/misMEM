@@ -12,6 +12,12 @@
   de inyección mete ese resultado en cada prompt. El **peso del gist** de la misma versión sí aporta la
   ganancia de una pregunta y se queda: medido por separado, con los episodios por fecha el dorado sigue en
   255/432.
+### El error de un banco roto ya no imprime parte del banco
+
+- `mismem-bench` llevaba el mensaje de `JSON.parse` tal cual, y Node mete en algunos de esos mensajes una
+  ventana del texto que falló (`Unexpected token 'c', ..."literal":cuanto le "...`). El banco es privado y
+  sale de la memoria de cada persona, así que ese fragmento podía acabar pegado en un issue o en una PR
+  pública. Ahora el error dice la línea y qué campos fallaron, nunca su contenido.
 ### El escapado de FTS5 tiene test
 
 - `escapeFts` no lo nombraba ningún test y ninguna consulta de la suite llevaba sintaxis de FTS5. Ahora hay

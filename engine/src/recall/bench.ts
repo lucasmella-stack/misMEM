@@ -52,6 +52,18 @@ export interface BenchOptions {
   offTopic?: string[];
 }
 
+/**
+ * The bank is private and this message reaches stderr: it names what failed and where, never
+ * the text that failed. Node embeds a window of the offending line in some JSON errors.
+ */
+function describeBankError(err: unknown): string {
+  if (err instanceof z.ZodError) {
+    const fields = [...new Set(err.issues.map((issue) => issue.path.join(".") || "(raíz)"))];
+    return `campos con formato inesperado: ${fields.join(", ")}`;
+  }
+  return "no es JSON válido";
+}
+
 /** One JSON line per question: the expected memory's `id`, group keys and one key per variant. */
 export function parseBank(text: string, groupKeys: string[]): Bank {
   const variants: string[] = [];
@@ -62,7 +74,7 @@ export function parseBank(text: string, groupKeys: string[]): Bank {
     try {
       parsed = BankLine.parse(JSON.parse(line));
     } catch (err) {
-      throw new Error(`banco inválido en la línea ${index + 1}: ${(err as Error).message}`);
+      throw new Error(`banco inválido en la línea ${index + 1}: ${describeBankError(err)}`);
     }
     const entry: BankEntry = { id: parsed.id, groups: {}, queries: {} };
     for (const [key, value] of Object.entries(parsed)) {
