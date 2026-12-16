@@ -14,14 +14,28 @@ steps:
     image: node:${NODE}-bookworm
     environment:
       CI: "true"
+      # Every wall-clock budget in the suite is multiplied by this (tests/support/wall-clock.ts):
+      # the socket limits stay short on a laptop, where a hung child must fail fast.
+      MISMEM_TEST_SLOWNESS: "6"
+      # pnpm reads its request settings under npm's names. The install died twice with "The
+      # operation was aborted due to timeout" before a single test ran: the agent's link
+      # flickers, and with no retries a few seconds of it cost the whole run.
+      npm_config_fetch_retries: "8"
+      npm_config_fetch_timeout: "120000"
     commands:
       - corepack enable
       - cd engine
-      - pnpm install --frozen-lockfile
+      # Fewer connections at once go further on a weak link than more of them: the default of
+      # 16 is what saturates it.
+      - pnpm install --frozen-lockfile --network-concurrency 4
       - pnpm typecheck
-      # The agent is a home server that also runs other services, and both matrix entries run at once:
-      # fewer workers and a longer per-test limit than GitHub's defaults (5 s timed out at 5.1-8.4 s).
-      - pnpm test --maxWorkers=2 --testTimeout=20000
+      # The agent is a home server that also runs other services, and both matrix entries run at
+      # once, so a test that spawns a process takes 8-17 times what it does on a laptop: the CLI
+      # test of mismem-migrate-engram runs in 1.2 s and timed out at 20 s here. The limit is
+      # headroom against a false red, not an expected duration. Serialising the matrix instead
+      # would share one workspace between two Node ABIs and break better-sqlite3, so the agent's
+      # own WOODPECKER_MAX_WORKFLOWS is the only place that can make these runs sequential.
+      - pnpm test --maxWorkers=2 --testTimeout=180000
       - pnpm knip
       - pnpm dup
       - pnpm lint
