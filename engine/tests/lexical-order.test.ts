@@ -47,16 +47,20 @@ describe("el gist pesa más que los details", () => {
   });
 });
 
-describe("los episodios salen por relevancia, no por fecha", () => {
-  it("un episodio más pertinente gana al más nuevo", () => {
-    const pertinente = episode("el deploy usa docker", 30);
+describe("los episodios salen por fecha", () => {
+  it("el episodio más nuevo gana al más pertinente", () => {
+    // Relevance ordering here was measured on the real bank and only added noise: it left
+    // every group's hits untouched and raised the memories returned for off-topic questions
+    // from 30 to 41. A pending episode is a note waiting to be consolidated, so the newest
+    // is the one worth surfacing. The numbers are in docs/recall.md.
+    const viejoYPertinente = episode("el deploy usa docker", 30);
     const nuevoYLargo = episode(
       "una nota larga que menciona docker entre muchas otras palabras de relleno que alargan este documento bastante más que el otro",
       1,
     );
     const out = ids("docker");
-    expect(out).toContain(pertinente);
+    expect(out).toContain(viejoYPertinente);
     expect(out).toContain(nuevoYLargo);
-    expect(out[0]).toBe(pertinente);
+    expect(out[0]).toBe(nuevoYLargo);
   });
 });

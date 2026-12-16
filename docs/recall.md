@@ -31,9 +31,12 @@ El peso se barrió sobre el corpus dorado en modo léxico, con todo lo demás fi
 La ganancia es **una pregunta** y satura en 2, que es el peso más pequeño que la toma entera; subirlo más no
 aporta y acerca el ranking a mirar sólo el resumen. Ninguna variante trajo más preguntas ajenas.
 
-Los episodios ordenaban por fecha y no por relevancia, con el `rank` calculado y descartado. En modo léxico
-el cambio es neutro, porque ahí la consulta estricta casi nunca es la que decide (ver *El rescate*); su
-efecto está en el modo semántico, donde el rescate está apagado y esos candidatos alimentan la fusión.
+Los episodios pendientes ordenan **por fecha**, con el `rank` de FTS5 calculado y descartado. Ordenarlos por
+relevancia se probó y se deshizo: sobre el corpus dorado no movía nada (255/432 y 4/48 ajenas con y sin él),
+y sobre el banco privado no sumaba un solo acierto en ningún grupo mientras subía los recuerdos devueltos a
+preguntas ajenas de 30 a 41. Un episodio pendiente es una nota esperando consolidación, así que la más nueva
+es la que vale la pena sacar; el peso del gist de arriba es el que aporta la ganancia, y es independiente.
+Lo fija `tests/lexical-order.test.ts`.
 
 ### El rescate
 
@@ -182,7 +185,7 @@ Línea base del 2026-11-01 (tope 5, aciertos dentro del tope; caduca cuando camb
 
 | Modo | Global | MRR | Paráfrasis | Episodio | Rasgo | Ajenas con algo | Recuerdos por pregunta |
 |---|---|---|---|---|---|---|---|
-| Léxico | 254/432 | 0,54 | 2/72 | 21/24 | 10/24 | 4/48 | 1,6 |
+| Léxico | 255/432 | 0,55 | 2/72 | 21/24 | 10/24 | 4/48 | 1,6 |
 | Semántico (`embeddinggemma-2`, corte 0,65) | 411/432 | 0,87 | 64/72 | 23/24 | 19/24 | 12/48 | 4,9 |
 
 En el semántico, las tres capas compiten en el mismo ranking: rasgos y episodios pendientes pasan de 0/24 a
