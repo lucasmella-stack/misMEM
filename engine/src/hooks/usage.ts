@@ -27,6 +27,7 @@ interface Block {
   type?: string;
   text?: string;
   content?: unknown;
+  name?: string;
 }
 
 function blocksOf(line: unknown): Block[] {
@@ -113,6 +114,19 @@ export function injectedMemories(lines: readonly unknown[]): RecalledMemory[] {
     }
   }
   return [...out.values()];
+}
+
+/**
+ * Whether the model already called `reinforce` in these lines. The client prefixes the tool with
+ * its server (`mcp__mismem__reinforce`), so only the segment after the last `__` is compared: a
+ * tool whose name merely ends in `reinforce` is not one.
+ */
+export function reinforcedInTurn(lines: readonly unknown[]): boolean {
+  return lines.some((line) =>
+    blocksOf(line).some(
+      (block) => block.type === "tool_use" && block.name?.split("__").pop() === "reinforce",
+    ),
+  );
 }
 
 /** What the assistant wrote to the person, without the tool results. */
