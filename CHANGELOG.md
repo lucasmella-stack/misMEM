@@ -1,5 +1,23 @@
 # Changelog
 
+## Sin publicar
+
+### El visor dejaba la página con 72.512 px de scroll vacío
+
+- Una memoria importada de ChatGPT deja **un ámbito por conversación**: la barra lateral pintaba
+  **1818 filas** y estiraba el documento a 72.512 px sobre una ventana de 905, así que la página scrolleaba
+  al vacío. Medido en producción: la lista sola ocupaba 72.754 px.
+- Ahora la barra pinta **50 ámbitos como mucho**, con un filtro para llegar al resto y un aviso de cuántos
+  quedan fuera. El ámbito elegido se muestra siempre, aunque el tope o el filtro lo dejen afuera.
+- Comprobado sobre la pantalla con 1819 ámbitos: la lista pasa de 72.754 px a **2.034 px** y el documento
+  se queda en el alto de la ventana.
+- **No reproducido en local**: con el mismo bundle, el mismo navegador, el mismo tamaño de ventana, 1819
+  ámbitos, 4429 memorias y hasta con la latencia de la API imitada, el documento no crecía. En producción el
+  salto ocurre a los 690 ms, cuando llegan los 1818 hijos, **con el `nav` ya en `overflow-y: auto` y la
+  grilla en `overflow: hidden`**: los contenedores están puestos y el documento crece igual, y después no
+  encoge aunque el contenido encoja. El arreglo quita la condición (no pintar 1818 nodos), no el mecanismo
+  del navegador, que sigue sin explicación.
+
 ## 0.9.4 — 2026-12-16
 
 ### La imagen arm64 se construye en un runner arm64, sin emular
