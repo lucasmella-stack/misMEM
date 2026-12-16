@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+### Los episodios pendientes vuelven a salir por fecha
+
+- Ordenarlos por relevancia entró en la 0.9.1 sin su `mismem-bench`, y medido después **no aporta nada y
+  añade ruido**: sobre el corpus dorado deja las cifras idénticas (255/432, 4/48 preguntas ajenas con y sin
+  el cambio, suelo de `coloquial` en 27 igual de verde), y sobre el banco privado no suma un acierto en
+  ningún grupo —literal 75/80, paráfrasis 25/80— mientras sube los recuerdos devueltos a preguntas ajenas
+  de 30 a 41, un 37 % más de material para consultas que no deberían devolver nada. Eso pesa porque el hook
+  de inyección mete ese resultado en cada prompt. El **peso del gist** de la misma versión sí aporta la
+  ganancia de una pregunta y se queda: medido por separado, con los episodios por fecha el dorado sigue en
+  255/432.
 ### El escapado de FTS5 tiene test
 
 - `escapeFts` no lo nombraba ningún test y ninguna consulta de la suite llevaba sintaxis de FTS5. Ahora hay
