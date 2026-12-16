@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+## 0.9.3 — 2026-12-16
+
 ### La imagen vuelve a construirse para arm64
 
 - La 0.9.2 se tageó pero **su imagen no se publicó**: `build-push` murió con SIGILL (exit 132) construyendo
@@ -14,6 +16,10 @@
   en cualquier PR con la etiqueta `needs-arm64`: paga el build lento quien va a publicar, no cada PR.
 
 ## 0.9.2 — 2026-12-16
+
+> **Esta versión no tiene imagen publicada.** Su `build-push` murió con SIGILL construyendo
+> `linux/arm64` y `ghcr.io/lucasmella-stack/mismem-brain` se quedó en la 0.9.1. El código de la 0.9.2
+> está en la 0.9.3, que sí publica; quien use la imagen pasa de 0.9.1 a 0.9.3.
 
 ### El error de un banco roto ya no imprime parte del banco
 
