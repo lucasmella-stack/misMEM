@@ -8,6 +8,11 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
+import { wallClock } from "./support/wall-clock.js";
+
+// Each case runs the installer end to end, so it pays corepack and a pnpm install: seven seconds
+// here, and MISMEM_TEST_SLOWNESS widens it where that is not enough.
+const INSTALL_TIMEOUT_MS = wallClock(60_000);
 
 const run = promisify(execFile);
 const REPO = new URL("../../", import.meta.url).pathname;
@@ -158,7 +163,7 @@ describe("install.sh", () => {
       expect(written(box, "MISMEM_EMBEDDING_URL")).toBe("http://127.0.0.1:18181");
       expect(stdout).toContain("--port 18181");
     },
-    60_000,
+    INSTALL_TIMEOUT_MS,
   );
 
   it(
@@ -171,7 +176,7 @@ describe("install.sh", () => {
       expect(written(box, "MISMEM_EMBEDDING_URL")).toBe("http://127.0.0.1:18190");
       expect(stdout).toContain("--port 18190");
     },
-    60_000,
+    INSTALL_TIMEOUT_MS,
   );
 
   it(
@@ -182,7 +187,7 @@ describe("install.sh", () => {
       await install(box, ["--embeddings", "gemma"], { MISMEM_INSTALL_GEMMA_PORT: "18200" });
       expect(written(box, "MISMEM_EMBEDDING_URL")).toBe("http://127.0.0.1:18200");
     },
-    60_000,
+    INSTALL_TIMEOUT_MS,
   );
 
   it(
@@ -197,7 +202,7 @@ describe("install.sh", () => {
       await install(box, ["--embeddings", "gemma"]);
       expect(written(box, "MISMEM_EMBEDDING_URL")).toBe("http://127.0.0.1:18210");
     },
-    60_000,
+    INSTALL_TIMEOUT_MS,
   );
 
   it(
@@ -213,7 +218,7 @@ describe("install.sh", () => {
         stdout: expect.stringContaining("ERR_PNPM_DE_PEGA"),
       });
     },
-    60_000,
+    INSTALL_TIMEOUT_MS,
   );
 
   it(
@@ -226,6 +231,6 @@ describe("install.sh", () => {
         stdout: expect.stringContaining("pnpm"),
       });
     },
-    60_000,
+    INSTALL_TIMEOUT_MS,
   );
 });

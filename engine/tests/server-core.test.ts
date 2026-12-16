@@ -523,7 +523,7 @@ describe("MCP tool dispatch: write-time layer embedding", () => {
 
   // MISMEM_EMBEDDINGS is off here, so a write only stores a vector because the injected
   // embedder reached it: an alias or a tool that skipped the embedding call leaves no row.
-  async function useEmbedder(model?: string): Promise<string[]> {
+  async function captureEmbedderCalls(model?: string): Promise<string[]> {
     const seen: string[] = [];
     await client.close();
     client = await connect(fakeEmbedder(seen), model);
@@ -531,7 +531,7 @@ describe("MCP tool dispatch: write-time layer embedding", () => {
   }
 
   it("capture stores the vector of the new episode", async () => {
-    const seen = await useEmbedder();
+    const seen = await captureEmbedderCalls();
     const r = await ok<{ id: string }>("capture", { scope: "p/a", body: "vector de capture" });
     expect(seen).toContain("vector de capture");
     expect(db.prepare("SELECT layer, item_id FROM layer_embeddings").all()).toEqual([
@@ -540,7 +540,7 @@ describe("MCP tool dispatch: write-time layer embedding", () => {
   });
 
   it("crystallize stores the vector of the new trait", async () => {
-    const seen = await useEmbedder();
+    const seen = await captureEmbedderCalls();
     const r = await ok<{ trait_id: string }>("crystallize", {
       scope: "p/a",
       name: "prefiere PRs pequeños",
@@ -555,7 +555,7 @@ describe("MCP tool dispatch: write-time layer embedding", () => {
   it("recall puntúa con el embedder inyectado, no sólo con el de la configuración", async () => {
     // MISMEM_EMBEDDINGS is off, so a recall that ignored the injection would have no query
     // vector and could not return a hit that shares no word with the episode.
-    const seen = await useEmbedder("fake");
+    const seen = await captureEmbedderCalls("fake");
     const ep = await ok<{ id: string }>("capture", {
       scope: "p/a",
       body: "el proxy rota las credenciales por la noche",
