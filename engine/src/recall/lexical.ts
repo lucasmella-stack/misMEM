@@ -97,7 +97,7 @@ export function lexicalCandidates(
      FROM episodes_fts f JOIN episodes e ON e.rowid = f.rowid
      WHERE episodes_fts MATCH @q ${input.scope ? "AND e.scope = @scope" : ""}
        AND e.consolidated_into IS NULL
-     ORDER BY rank, e.created_at DESC, e.id LIMIT @limit`,
+     ORDER BY e.created_at DESC, e.id LIMIT @limit`,
   );
 
   const run = (q: string): {
