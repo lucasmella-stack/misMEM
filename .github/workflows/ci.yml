@@ -132,10 +132,7 @@ jobs:
         with:
           context: engine
           file: engine/Dockerfile.mismem-brain
-          # amd64 only: the arm64 emulated build is slow and is covered at release time.
-          # QEMU's arm64 emulation is where a node bump breaks (SIGILL in pnpm install), and a
-          # tag is too late to find out: the release branch pays the slow build so the tag does not.
-          platforms: ${{ (startsWith(github.head_ref, 'chore/release-') || contains(github.event.pull_request.labels.*.name, 'needs-arm64')) && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
+          platforms: linux/amd64
           push: false
           load: true
           tags: mismem-brain:ci
@@ -145,6 +142,39 @@ jobs:
       - name: smoke test the image
         run: |
           docker run -d --name mismem-ci -p 127.0.0.1:3200:3200 mismem-brain:ci
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3200/healthz; then exit 0; fi
+            sleep 1
+          done
+          docker logs mismem-ci
+          exit 1
+
+  docker-build-arm64:
+    # El arm64 se construye en un runner arm64 de verdad, no emulado: QEMU daba SIGILL en el
+    # `pnpm install` de forma intermitente (4 fallos de 8 corridas) y nunca se supo qué lo decidía,
+    # así que publicar dependía de qué runner tocara. Nativo, además, deja arrancar la imagen,
+    # cosa que emulado no se hacía. Paga el build quien va a publicar: ramas `chore/release-*` y
+    # cualquier PR con la etiqueta `needs-arm64`.
+    if: ${{ !startsWith(github.ref, 'refs/tags/') && (startsWith(github.head_ref, 'chore/release-') || contains(github.event.pull_request.labels.*.name, 'needs-arm64')) }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: engine
+          file: engine/Dockerfile.mismem-brain
+          platforms: linux/arm64
+          push: false
+          load: true
+          tags: mismem-brain:ci-arm64
+          cache-from: type=gha,scope=linux/arm64
+      - name: smoke test the image
+        run: |
+          docker run -d --name mismem-ci -p 127.0.0.1:3200:3200 mismem-brain:ci-arm64
           for _ in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:3200/healthz; then exit 0; fi
             sleep 1

@@ -70,6 +70,12 @@ sobre el tag que corresponda; lanzado desde una rama falla al arrancar, para no 
 código sin release. Una republicación manual sí mueve `latest` con el árbol de ese tag,
 así que sólo se despacha el release vigente.
 
+Cada arquitectura se construye en un runner nativo (`ubuntu-latest` para `amd64`,
+`ubuntu-24.04-arm` para `arm64`) y cada job publica sólo por digest; un último job arma la
+lista de manifiestos con los tags y comprueba que traiga las dos. No se emula con QEMU: el
+`pnpm install` del arm64 emulado moría con SIGILL de forma intermitente y publicar dependía
+de qué emulador le tocara al runner.
+
 **Si el push falla con `denied: permission_denied: read_package`**, el paquete existe
 pero no le da escritura a este repositorio: GitHub lo creó desde un push y no lo vinculó
 al repo. El workflow ya declara `permissions: packages: write`, y el paquete no aparece

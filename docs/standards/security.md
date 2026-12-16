@@ -31,7 +31,8 @@ migraciones aditivas en `migrate()`, validar en los bordes con Zod) siguen manda
 ## Workflows
 
 - Cada action va fijada por SHA con la versión en un comentario (`# v4.4.0`); Dependabot mueve las dos.
-- `permissions` mínimos (`contents: read` por defecto, `packages: write` sólo en el job que publica),
+- `permissions` mínimos (`contents: read` por defecto, `packages: write` sólo en los jobs que publican:
+  `build` y `merge` de `docker.yml`),
   `persist-credentials: false` en cada checkout y `timeout-minutes` en cada job con pasos (el job de
   `docker.yml` que sólo llama al workflow reutilizable no puede llevar pasos ni ese límite).
 - El job `workflow-lint` (actionlint y zizmor) y `secret-scan` (gitleaks) corren en cada PR.
