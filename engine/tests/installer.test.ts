@@ -1,9 +1,20 @@
-// Runs scripts/install.sh for real in a sandboxed HOME: nothing else exercises its decisions,
-// and a wrong port or a missing package manager only shows up on a stranger's machine.
+// Runs scripts/install.sh for real in a sandboxed HOME and against a copy of the repo: nothing
+// else exercises its decisions, and a wrong port or a missing package manager only shows up on a
+// stranger's machine.
 
 import { execFile } from "node:child_process";
 import { createServer, type Server } from "node:http";
-import { mkdtempSync, readFileSync, writeFileSync, chmodSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+  chmodSync,
+  mkdirSync,
+  rmSync,
+  symlinkSync,
+  statSync,
+} from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -24,6 +35,7 @@ interface Sandbox {
   home: string;
   env: NodeJS.ProcessEnv;
   envFile: string;
+  installer: string;
 }
 
 /** Every sandbox made, so afterEach can remove them: 228 of them had piled up in /tmp. */
@@ -43,6 +55,22 @@ function sandbox(stubLlama = true): Sandbox {
   // Without a user systemd the installer only prints the command, so no unit is written or started.
   writeFileSync(join(bin, "systemctl"), "#!/bin/sh\nexit 1\n");
   chmodSync(join(bin, "systemctl"), 0o755);
+  // install.sh derives its $REPO from its own path and runs pnpm there, so the real checkout gets
+  // reinstalled and rebuilt under whoever runs the tests. A copy holding only what it looks at
+  // leaves step 1 with nothing to do, and step 2 is what these cases are about.
+  const repo = join(root, "repo");
+  mkdirSync(join(repo, "scripts"), { recursive: true });
+  mkdirSync(join(repo, "engine/dist"), { recursive: true });
+  const installer = join(repo, "scripts/install.sh");
+  copyFileSync(INSTALLER, installer);
+  writeFileSync(join(repo, "engine/package.json"), '{"name":"mismem-engine-de-mentira"}\n');
+  writeFileSync(join(repo, "engine/dist/server.js"), "");
+  // In a directory of its own behind bin: the case that makes pnpm fail shadows it from bin, and
+  // the one that strips pnpm from PATH drops this directory while keeping bin's stubs.
+  const pnpmStub = join(root, "pnpm-stub");
+  mkdirSync(pnpmStub, { recursive: true });
+  writeFileSync(join(pnpmStub, "pnpm"), "#!/bin/sh\nexit 0\n");
+  chmodSync(join(pnpmStub, "pnpm"), 0o755);
   const gguf = join(root, "model.gguf");
   writeFileSync(gguf, "");
   roots.push(root);
@@ -50,9 +78,10 @@ function sandbox(stubLlama = true): Sandbox {
     root,
     bin,
     home,
+    installer,
     envFile: join(home, ".config/mismem/env"),
     env: {
-      PATH: `${bin}:${process.env.PATH ?? ""}`,
+      PATH: `${bin}:${pnpmStub}:${process.env.PATH ?? ""}`,
       HOME: home,
       XDG_CONFIG_HOME: join(home, ".config"),
       XDG_DATA_HOME: join(home, ".local/share"),
@@ -84,7 +113,7 @@ async function install(box: Sandbox, args: string[], extra: NodeJS.ProcessEnv = 
     ...extra,
   };
   try {
-    return await run("bash", [INSTALLER, "--yes", "--clients", "none", "--no-timer", ...args], { env });
+    return await run("bash", [box.installer, "--yes", "--clients", "none", "--no-timer", ...args], { env });
   } catch (error) {
     const failure = error as { stdout?: string; stderr?: string };
     // execFile's message drops the output, and without it a CI failure says nothing.
@@ -152,6 +181,57 @@ describe("withoutPnpm", () => {
 });
 
 describe("install.sh", () => {
+  it(
+    "no toca el checkout: ni reinstala sus dependencias ni le recompila dist",
+    async () => {
+      // The installer runs pnpm inside $REPO/engine (scripts/install.sh:151 and :157). Against the
+      // real repo that reinstalls and rebuilds the checkout, and pnpm goes as far as wanting to
+      // purge its node_modules: with no TTY it aborts and fails the suite, with one it deletes it.
+      // "absent" is a valid state: in CI the tests run before the build, so the checkout has no
+      // dist, and staying absent is exactly what this asserts.
+      const huella = (ruta: string): string => {
+        try {
+          const st = statSync(join(REPO, ruta));
+          return `${st.mtimeMs}:${st.size}`;
+        } catch {
+          return "ausente";
+        }
+      };
+      const vigilados = ["engine/dist/server.js", "engine/node_modules/.modules.yaml"];
+      const antes = vigilados.map(huella);
+
+      const box = sandbox();
+      await install(box, ["--embeddings", "gemma"], { MISMEM_INSTALL_GEMMA_PORT: "18220" });
+
+      expect(vigilados.map(huella)).toEqual(antes);
+    },
+    INSTALL_TIMEOUT_MS,
+  );
+
+  it(
+    "ve ocupado un puerto aunque el volcado de sockets sea largo",
+    async () => {
+      const box = sandbox();
+      // port_taken piped `ss` into `grep -q`, which exits on the first match and closes the pipe:
+      // with a dump that does not fit at once `ss` dies of SIGPIPE and pipefail calls the whole
+      // pipeline failed, so a busy port looked free. It happens on a machine with many sockets, and
+      // leaves llama-server configured on a port it will not be able to bind.
+      writeFileSync(
+        join(box.bin, "ss"),
+        '#!/bin/sh\necho "LISTEN 0 511 127.0.0.1:18230 0.0.0.0:*"\nseq 1 200000\n',
+      );
+      chmodSync(join(box.bin, "ss"), 0o755);
+
+      const { stdout } = await install(box, ["--embeddings", "gemma"], {
+        MISMEM_INSTALL_GEMMA_PORT: "18230",
+      });
+
+      expect(written(box, "MISMEM_EMBEDDING_URL")).toBe("http://127.0.0.1:18231");
+      expect(stdout).toContain("lo ocupa otra cosa");
+    },
+    INSTALL_TIMEOUT_MS,
+  );
+
   it(
     "mueve el puerto de los embeddings cuando lo ocupa algo que no los sirve",
     async () => {
@@ -227,8 +307,10 @@ describe("install.sh", () => {
       const box = sandbox();
       // The repo ships only pnpm-lock.yaml, so `npm ci` could never have worked.
       const path = await withoutPnpm(box, box.env.PATH ?? "");
+      // A bare "pnpm" is also matched by "pnpm: command not found", which is what shows up without
+      // the guard: the output has to be the one that explains what to do.
       await expect(install({ ...box, env: { ...box.env, PATH: path } }, [])).rejects.toMatchObject({
-        stdout: expect.stringContaining("pnpm"),
+        stdout: expect.stringContaining("Desde el repo hace falta pnpm"),
       });
     },
     INSTALL_TIMEOUT_MS,
