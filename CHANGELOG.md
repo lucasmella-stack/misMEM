@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+### La imagen vuelve a construirse para arm64
+
+- La 0.9.2 se tageó pero **su imagen no se publicó**: `build-push` murió con SIGILL (exit 132) construyendo
+  `linux/arm64`, que va emulado con QEMU (`qemu: uncaught target signal 4` durante `pnpm install`). La única
+  variable que había cambiado desde la 0.9.1, que sí publicó, es el digest de la imagen base de Node:
+  **22.23.4 a 22.23.5** (#264); `packageManager` y las plataformas del workflow son idénticos. Vuelve al
+  digest con evidencia en producción.
+- Nadie lo vio antes porque el `docker-build` del gate construye **sólo `linux/amd64`**, así que el arm64 no
+  se tocaba hasta que existía un tag. Ahora construye las dos arquitecturas en las ramas `chore/release-*` y
+  en cualquier PR con la etiqueta `needs-arm64`: paga el build lento quien va a publicar, no cada PR.
+
 ## 0.9.2 — 2026-12-16
 
 ### El error de un banco roto ya no imprime parte del banco

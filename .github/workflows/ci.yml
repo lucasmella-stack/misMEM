@@ -130,7 +130,9 @@ jobs:
           context: engine
           file: engine/Dockerfile.mismem-brain
           # amd64 only: the arm64 emulated build is slow and is covered at release time.
-          platforms: linux/amd64
+          # QEMU's arm64 emulation is where a node bump breaks (SIGILL in pnpm install), and a
+          # tag is too late to find out: the release branch pays the slow build so the tag does not.
+          platforms: ${{ (startsWith(github.head_ref, 'chore/release-') || contains(github.event.pull_request.labels.*.name, 'needs-arm64')) && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           push: false
           load: true
           tags: mismem-brain:ci
