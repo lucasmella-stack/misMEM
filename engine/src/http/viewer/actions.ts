@@ -5,8 +5,8 @@ import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Database as DB } from "better-sqlite3";
 import { z } from "zod";
-import { CrystallizeInput, Scope } from "../../schema.js";
-import { crystallize } from "../../memory/crystallize.js";
+import { Scope } from "../../schema.js";
+import { crystallize, EvidenceError } from "../../memory/crystallize.js";
 import { embedWrittenLayer } from "../../memory/embed-write.js";
 import type { EmbedFn } from "../../embeddings/provider.js";
 import {
@@ -17,7 +17,7 @@ import {
   type Reembed,
 } from "../../memory/edit.js";
 import { forgetImpact } from "../../queries/forget-impact.js";
-import { entityExists, memoryScopes } from "../../queries/memories.js";
+import { entityExists } from "../../queries/memories.js";
 import { JobError, type ConsolidationJob } from "../../consolidation/job.js";
 import { json } from "../respond.js";
 
@@ -74,18 +74,6 @@ export function loadAllowDelete(env: NodeJS.ProcessEnv = process.env): boolean {
 
 const ConfirmInput = z.object({ confirm_token: z.string().min(1).max(128).optional() });
 
-/** Like the `crystallize` tool, but rejecting memories that do not exist or belong to another scope. */
-export function crystallizeFromUi(db: DB, raw: unknown): ReturnType<typeof crystallize> {
-  const input = CrystallizeInput.parse(raw);
-  const ids = [...new Set(input.evidence_memory_ids)];
-  const found = memoryScopes(db, ids);
-  const missing = ids.filter((id) => !found.some((m) => m.id === id));
-  if (missing.length > 0) throw new ActionError(400, `memorias que no existen: ${missing.join(", ")}`);
-  const foreign = found.filter((m) => m.scope !== input.scope).map((m) => m.id);
-  if (foreign.length > 0) throw new ActionError(400, `memorias de otro ámbito: ${foreign.join(", ")}`);
-  return crystallize(db, { ...input, evidence_memory_ids: ids });
-}
-
 class ActionError extends Error {
   constructor(
     readonly status: number,
@@ -120,7 +108,7 @@ export async function handleAction(
       return true;
     }
     if (pathname === "/api/crystallize") {
-      const trait = crystallizeFromUi(db, body);
+      const trait = crystallize(db, body);
       await embedWrittenLayer(db, "trait", trait.trait_id, {
         embedFn: opts.embedFn,
         model: opts.embeddingModel,
@@ -163,7 +151,8 @@ export async function handleAction(
     }
     return true;
   } catch (err) {
-    if (err instanceof ActionError || err instanceof JobError) json(res, err.status, { error: err.message });
+    if (err instanceof ActionError || err instanceof JobError || err instanceof EvidenceError)
+        json(res, err.status, { error: err.message });
     else if (err instanceof z.ZodError) json(res, 400, { error: err.issues.map((i) => i.message).join("; ") });
     else throw err;
     return true;
