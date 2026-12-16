@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+### El escapado de FTS5 tiene test
+
+- `escapeFts` no lo nombraba ningún test y ninguna consulta de la suite llevaba sintaxis de FTS5. Ahora hay
+  nueve casos que fijan la invariante medida: ninguna consulta de una persona llega a FTS5 como expresión,
+  porque la tokenización parte por todo lo que no sea letra o número y descarta `AND`, `OR` y `NOT` por
+  cortos; `NEAR` es el único operador que sobrevive, y el entrecomillado lo convierte en palabra. El test de
+  `escapeFts` se verificó rompiendo `quoteFts` a propósito.
+
 ### El install de CI aguanta un enlace flojo
 
 - El agente de Woodpecker vive en un servidor de casa con el enlace por WiFi, y `pnpm install`
