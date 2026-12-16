@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+### El install de CI aguanta un enlace flojo
+
+- El agente de Woodpecker vive en un servidor de casa con el enlace por WiFi, y `pnpm install`
+  murió dos veces con `The operation was aborted due to timeout` **sin llegar a correr un test**.
+  El paso baja la concurrencia de red a 4 —el default de 16 es lo que satura un enlace débil— y
+  añade `npm_config_fetch_retries` y `npm_config_fetch_timeout`, para que un corte de segundos no
+  tire una corrida de diez minutos.
+
 ### Los topes de reloj de los tests se adaptan a una máquina lenta
 
 - El job de Woodpecker, que corre en un servidor de casa con las dos versiones de Node a la vez,
