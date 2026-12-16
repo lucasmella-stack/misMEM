@@ -12,6 +12,29 @@ y episodios no la llevan. Las constantes están en
 FTS5 exige que estén **todas** las palabras de la consulta, sin contar las vacías ("qué", "sobre", "the"...);
 si todas son vacías, conserva las largas para no quedarse sin consulta.
 
+### El orden de los candidatos
+
+Las tres capas ordenan por relevancia (`bm25()` de FTS5), y la de memorias pesa el **gist por encima de
+los `details`**: una coincidencia en el resumen es mejor prueba que una enterrada en el detalle, y FTS5 las
+cuenta igual si no se le dice otra cosa.
+
+El peso se barrió sobre el corpus dorado en modo léxico, con todo lo demás fijo:
+
+| Peso del gist | Aciertos | En la 1.ª | MRR | Ajenas con resultado |
+|---|---|---|---|---|
+| 1 (sin peso) | 254/432 | 220 | 0,54 | 4/48 |
+| 1,5 | 254/432 | 222 | 0,55 | 4/48 |
+| **2** | **255/432** | **222** | **0,55** | **4/48** |
+| 3 | 255/432 | 222 | 0,55 | 4/48 |
+| 5 | 255/432 | 222 | 0,55 | 4/48 |
+
+La ganancia es **una pregunta** y satura en 2, que es el peso más pequeño que la toma entera; subirlo más no
+aporta y acerca el ranking a mirar sólo el resumen. Ninguna variante trajo más preguntas ajenas.
+
+Los episodios ordenaban por fecha y no por relevancia, con el `rank` calculado y descartado. En modo léxico
+el cambio es neutro, porque ahí la consulta estricta casi nunca es la que decide (ver *El rescate*); su
+efecto está en el modo semántico, donde el rescate está apagado y esos candidatos alimentan la fusión.
+
 ### El rescate
 
 Si esa consulta estricta no devuelve nada y las memorias no tienen vectores comparables, `recall` reintenta
