@@ -2,6 +2,37 @@
 
 ## Sin publicar
 
+### El instalador veía libre un puerto ocupado
+
+- `port_taken` canalizaba `ss -ltn` hacia `grep -qE`, y con `set -euo pipefail` eso tiene una carrera:
+  `grep -q` sale con la primera coincidencia y cierra la tubería, `ss` muere por SIGPIPE con 141 y el
+  pipeline entero se da por fallido, así que **un puerto ocupado se reportaba libre**. Depende de cuánto
+  tarde `ss` en volcar, o sea de cuántos sockets haya en la máquina.
+- La consecuencia es la que el propio comentario del bloque quería evitar: en una máquina cargada el
+  instalador deja `llama-server` configurado en un puerto que no va a poder abrir, **sin avisar**, porque
+  tampoco se imprime la línea de mudanza. Y si los veinte puertos siguientes se ven ocupados, se queda en el
+  pedido igual de callado.
+- Ahora el volcado se guarda y se filtra con un here-string, sin tubería. Lo cubre un caso nuevo con un `ss`
+  de mentira que imprime el socket y después 200.000 líneas: es determinista y no necesita puerto real.
+
+### El test del instalador ya no toca el checkout
+
+- `tests/installer.test.ts` ejecutaba `scripts/install.sh` con el `$REPO` **real**, y el instalador hace
+  `cd "$REPO/engine"` y corre ahí `pnpm install --frozen-lockfile` y `pnpm build`
+  (`scripts/install.sh:151`-`158`): los tests le reinstalaban y le recompilaban el checkout a quien los
+  corría. En una máquina de desarrollo pnpm llegó a querer purgar el `node_modules` del repo y, sin TTY,
+  abortó con `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY`, tumbando la suite y con ella un `pnpm publish`.
+  Con TTY, o con `CI=true`, lo habría borrado.
+- Ahora cada caso corre el instalador contra una **copia** con lo único que mira (`scripts/install.sh`,
+  `engine/package.json` y `engine/dist/server.js`) y con un `pnpm` que no hace nada, en un directorio propio
+  detrás del `bin` del sandbox para que los dos casos que gobiernan pnpm sigan mandando. El paso 1 queda sin
+  nada que hacer y es el paso 2 —la elección del puerto— el que esos casos prueban. El fichero baja de ~9,4 s
+  a ~3,3 s.
+- Un caso nuevo vigila la hermeticidad: afirma que el `dist` y el `node_modules` del checkout no cambian al
+  instalar, tratando «ausente» como estado válido porque en CI los tests corren antes del build.
+- Se aprieta un assert que no probaba nada: «sin pnpm» se conformaba con que la salida contuviera `pnpm`, y
+  eso lo cumple también `pnpm: command not found`, que es justo lo que sale cuando se cae la guarda.
+
 ## 0.9.3 — 2026-12-16
 
 ### El gate construye la imagen para arm64 antes de publicarla

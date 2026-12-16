@@ -269,10 +269,20 @@ embed_answers() { curl -fsS -m 3 "$1/health" >/dev/null 2>&1; }
 
 # Ocupado es que algo lo escuche, aunque no hable HTTP: llama-server tampoco podría abrirlo.
 # El prefijo [.:] evita que el 8080 lo dé por ocupado el 18080 de otro programa.
+# El volcado se guarda antes de filtrarlo: canalizado hacia `grep -q`, que sale con la primera
+# coincidencia y cierra la tubería, un volcado largo mata a ss por SIGPIPE y pipefail daba el
+# pipeline por fallido, con lo que un puerto ocupado se veía libre.
 port_taken() {
-  if command -v ss >/dev/null 2>&1; then ss -ltn 2>/dev/null | grep -qE "[.:]$1[[:space:]]"; return; fi
-  if command -v netstat >/dev/null 2>&1; then netstat -ltn 2>/dev/null | grep -qE "[.:]$1[[:space:]]"; return; fi
-  (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null && exec 3>&-
+  local listening
+  if command -v ss >/dev/null 2>&1; then
+    listening="$(ss -ltn 2>/dev/null || true)"
+  elif command -v netstat >/dev/null 2>&1; then
+    listening="$(netstat -ltn 2>/dev/null || true)"
+  else
+    (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null && exec 3>&-
+    return
+  fi
+  grep -qE "[.:]$1[[:space:]]" <<<"$listening"
 }
 
 # El 8080 es el puerto por defecto de llama-server, pero ahí viven igual de a menudo un panel de Traefik,
