@@ -39,11 +39,13 @@
 
 - La 0.9.2 se tageó pero **su imagen no se publicó**: `build-push` murió con SIGILL (exit 132) construyendo
   `linux/arm64`, que va emulado con QEMU (`qemu: uncaught target signal 4` durante `pnpm install`).
-- La causa **no es el repositorio**: es el emulador. El mismo commit falla o pasa según cuál le toque al
-  runner —con el de buildkit (`/dev/.buildkit_qemu_emulator`) revienta y con el del host pasa—, comprobado
-  relanzando el mismo job sin tocar una línea. Culpar al digest de la imagen base de Node, que había subido
-  de 22.23.4 a 22.23.5, fue precipitado: el build también falló con el digest viejo. Se queda en 22.23.4, que
-  es el que tiene una publicación detrás, pero **no porque se haya demostrado que el otro rompa**.
+- La causa **no es el repositorio**: el mismo commit falla o pasa, y relanzar el job sin tocar una línea
+  alcanza. Sobre ocho corridas no se encontró qué lo decide. Se probaron y cayeron dos explicaciones: el
+  digest de la imagen base de Node, que había subido de 22.23.4 a 22.23.5 (el build también falla con el
+  viejo), y `setup-qemu-action`, que sólo tiene el workflow del tag (relanzado con ella puesta, pasa). La
+  pista del emulador tampoco se sostiene: con el de buildkit (`/dev/.buildkit_qemu_emulator`) falló 2 de 2,
+  pero con el del host pasó 4 veces y falló 2, la segunda en el tag de esta misma versión. El digest se queda
+  en 22.23.4 porque es el que tiene una publicación detrás, **no porque se haya demostrado que el otro rompa**.
 - Lo que sí cambia es cuándo se entera uno: el `docker-build` del gate construía **sólo `linux/amd64`**, así
   que el arm64 no se tocaba hasta que existía un tag. Ahora construye las dos arquitecturas en las ramas
   `chore/release-*` y en cualquier PR con la etiqueta `needs-arm64`: paga el build lento quien va a publicar,
