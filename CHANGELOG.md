@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+### El error de un banco roto ya no imprime parte del banco
+
+- `mismem-bench` llevaba el mensaje de `JSON.parse` tal cual, y Node mete en algunos de esos mensajes una
+  ventana del texto que falló (`Unexpected token 'c', ..."literal":cuanto le "...`). El banco es privado y
+  sale de la memoria de cada persona, así que ese fragmento podía acabar pegado en un issue o en una PR
+  pública. Ahora el error dice la línea y qué campos fallaron, nunca su contenido.
+
 ### El install de CI aguanta un enlace flojo
 
 - El agente de Woodpecker vive en un servidor de casa con el enlace por WiFi, y `pnpm install`

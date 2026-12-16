@@ -41,6 +41,15 @@ describe("parseBank", () => {
   it("rechaza una línea sin id en vez de saltearla", () => {
     expect(() => parseBank('{"parafrasis":"a"}', [])).toThrow(/línea 1/);
   });
+
+  it("una línea rota no filtra su contenido en el error", () => {
+    // Node embeds a window of the offending text in this error family ("Unexpected token 'c',
+    // ...\"literal\":cuanto le \"..."), and bench-cli prints the message: the bank is private and
+    // a pasted log would carry a fragment of a real question.
+    const rota = '{"id":"m1","literal":cuanto le debo al contador}';
+    expect(() => parseBank(rota, [])).toThrow(/línea 1/);
+    expect(() => parseBank(rota, [])).not.toThrow(/cuanto|contador|debo/);
+  });
 });
 
 describe("runBench", () => {
