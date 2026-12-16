@@ -1,6 +1,6 @@
 # Changelog
 
-## Sin publicar
+## 0.9.4 — 2026-12-16
 
 ### La imagen arm64 se construye en un runner arm64, sin emular
 
