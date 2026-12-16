@@ -379,7 +379,7 @@ describe("recall léxico sin memorias: rescata episodios y rasgos", () => {
   it("rescata un rasgo cuando su nombre no está en ninguna memoria", () => {
     // Traits do not live in `memories_fts` either: measuring their vocabulary there cannot
     // decide whether they are rescued.
-    const ajeno = capture(db, { scope: "dev", body: "notas de finanzas" }).id;
+    const ajeno = memory("dev", "notas de finanzas");
     const trait = crystallize(db, {
       scope: "dev",
       name: "configurar servidor nginx",

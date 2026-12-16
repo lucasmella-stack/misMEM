@@ -414,3 +414,43 @@ describe("forget", () => {
     expect(memoriesBefore.n - memoriesAfter.n).toBe(real.memories_to_delete);
   });
 });
+
+// The viewer rejected evidence that does not exist or belongs to another scope; the MCP tool took it,
+// so a model could pin a trait on memories nobody could read from that scope.
+describe("crystallize y la evidencia", () => {
+  function memoriaEn(scope: string): string {
+    const { id: ep } = capture(db, { scope, body: "x" });
+    return consolidate(db, { scope, gist: "g", source_episode_ids: [ep] }).memory_id;
+  }
+
+  it("rechaza una evidencia que no existe", () => {
+    const memoria = memoriaEn("s");
+    expect(() =>
+      crystallize(db, { scope: "s", name: "rasgo", evidence_memory_ids: [memoria, "NOPE"] }),
+    ).toThrow("memorias que no existen: NOPE");
+  });
+
+  it("rechaza una evidencia de otro ámbito", () => {
+    const ajena = memoriaEn("otro");
+    expect(() =>
+      crystallize(db, { scope: "s", name: "rasgo", evidence_memory_ids: [ajena] }),
+    ).toThrow(`memorias de otro ámbito: ${ajena}`);
+  });
+
+  it("no deja el rasgo a medias cuando la evidencia no vale", () => {
+    expect(() =>
+      crystallize(db, { scope: "s", name: "rasgo", evidence_memory_ids: ["NOPE"] }),
+    ).toThrow();
+    expect(db.prepare("SELECT COUNT(*) AS n FROM traits").get()).toEqual({ n: 0 });
+  });
+
+  it("no cuenta dos veces la misma evidencia repetida", () => {
+    const memoria = memoriaEn("s");
+    const { strength } = crystallize(db, {
+      scope: "s",
+      name: "rasgo",
+      evidence_memory_ids: [memoria, memoria],
+    });
+    expect(strength).toBe(1);
+  });
+});

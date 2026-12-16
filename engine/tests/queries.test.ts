@@ -8,7 +8,7 @@ import { reinforce } from "../src/memory/reinforce.js";
 import { viewerStats, statsSummary, ingestStats } from "../src/queries/stats.js";
 import { recentRows } from "../src/queries/recent.js";
 import { scopeCounts } from "../src/queries/scopes.js";
-import { listMemories, memoryDetail, memoryScopes } from "../src/queries/memories.js";
+import { listMemories, memoryDetail } from "../src/queries/memories.js";
 import { traitDetail } from "../src/queries/traits.js";
 import { graphData } from "../src/queries/graph.js";
 import { forgetImpact } from "../src/queries/forget-impact.js";
@@ -143,22 +143,19 @@ describe("queries/memories", () => {
     expect(memoryDetail(db, "NOPE", Date.now())).toBeNull();
   });
 
-  it("reads the scopes of the ids it is given", () => {
-    const { memoryId } = memoryFrom("a", "una", ["e1"]);
-    expect(memoryScopes(db, [memoryId, "NOPE"])).toEqual([{ id: memoryId, scope: "a" }]);
-    expect(memoryScopes(db, [])).toEqual([]);
-  });
 });
 
 describe("queries/traits", () => {
   it("returns the trait and its evidence, marking the memories that no longer exist", () => {
     const { memoryId } = memoryFrom("a", "evidencia", ["e1"]);
-    const trait = crystallize(db, { scope: "a", name: "rasgo", evidence_memory_ids: [memoryId, "BORRADA"] });
+    const { memoryId: borrada } = memoryFrom("a", "la que se olvida", ["e2"]);
+    const trait = crystallize(db, { scope: "a", name: "rasgo", evidence_memory_ids: [memoryId, borrada] });
+    db.prepare("DELETE FROM memories WHERE id = ?").run(borrada);
 
     const detail = traitDetail(db, trait.trait_id, Date.now());
     expect(detail?.trait).toMatchObject({ id: trait.trait_id, text: "rasgo", strength: 2 });
     expect(detail?.evidence[0]).toMatchObject({ id: memoryId, text: "evidencia" });
-    expect(detail?.evidence[1]).toEqual({ id: "BORRADA", missing: true });
+    expect(detail?.evidence[1]).toEqual({ id: borrada, missing: true });
     expect(traitDetail(db, "NOPE", Date.now())).toBeNull();
   });
 });

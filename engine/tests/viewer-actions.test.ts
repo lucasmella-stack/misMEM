@@ -10,7 +10,6 @@ import { consolidate } from "../src/memory/consolidate.js";
 import { crystallize } from "../src/memory/crystallize.js";
 import {
   ForgetConfirmations,
-  crystallizeFromUi,
   handleAction,
   loadAllowDelete,
   writeGuard,
@@ -191,17 +190,17 @@ describe("cristalizar desde la interfaz", () => {
   it("crea el rasgo con memorias del mismo ámbito", () => {
     const a = memoryFrom("a", "uno", ["e1"]).memoryId;
     const b = memoryFrom("a", "dos", ["e2"]).memoryId;
-    const out = crystallizeFromUi(db, { scope: "a", name: "patrón", polarity: "light", evidence_memory_ids: [a, b, a] });
+    const out = crystallize(db, { scope: "a", name: "patrón", polarity: "light", evidence_memory_ids: [a, b, a] });
     expect(out).toMatchObject({ created: true, strength: 2 });
   });
 
   it("no acepta memorias que no existen ni de otro ámbito", () => {
     const a = memoryFrom("a", "uno", ["e1"]).memoryId;
     const b = memoryFrom("b", "dos", ["e2"]).memoryId;
-    expect(() => crystallizeFromUi(db, { scope: "a", name: "x", evidence_memory_ids: [a, "NOPE"] })).toThrow(
+    expect(() => crystallize(db, { scope: "a", name: "x", evidence_memory_ids: [a, "NOPE"] })).toThrow(
       /no existen: NOPE/,
     );
-    expect(() => crystallizeFromUi(db, { scope: "a", name: "x", evidence_memory_ids: [a, b] })).toThrow(
+    expect(() => crystallize(db, { scope: "a", name: "x", evidence_memory_ids: [a, b] })).toThrow(
       /otro ámbito/,
     );
   });
@@ -261,6 +260,20 @@ describe("handleAction", () => {
     expect((await act(`/api/memory/${memoryId}/edit`, { gist: "nueva" })).status).toBe(200);
     expect((await act(`/api/memory/NOPE/forget`)).status).toBe(404);
     expect((await act(`/api/memory/${memoryId}/unconsolidate`)).body).toEqual({ id: memoryId, episodes_released: 1 });
+  });
+
+  // Evidence the caller got wrong is a 400, not a 500: the viewer shows the message as it comes.
+  it("responde 400 cuando la evidencia no existe o es de otro ámbito", async () => {
+    const propia = memoryFrom("a", "memoria", ["e1"]).memoryId;
+    const ajena = memoryFrom("b", "de otro ámbito", ["e2"]).memoryId;
+
+    const inexistente = await act("/api/crystallize", { scope: "a", name: "r", evidence_memory_ids: ["NOPE"] });
+    expect(inexistente.status).toBe(400);
+    expect(inexistente.body.error).toContain("memorias que no existen");
+
+    const otra = await act("/api/crystallize", { scope: "a", name: "r", evidence_memory_ids: [propia, ajena] });
+    expect(otra.status).toBe(400);
+    expect(otra.body.error).toContain("memorias de otro ámbito");
   });
 
   it("un rasgo sólo se olvida", async () => {

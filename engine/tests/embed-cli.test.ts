@@ -5,7 +5,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openDb } from "../src/store/db.js";
-import { crystallize } from "../src/memory/crystallize.js";
 import { wallClock } from "./support/wall-clock.js";
 
 const ENGINE = fileURLToPath(new URL("..", import.meta.url));
@@ -37,11 +36,9 @@ describe("mismem-embed", () => {
     try {
       // Only a trait awaits a vector, so the memory counters stay at zero and the old
       // exit condition never saw the failure.
-      crystallize(db, {
-        scope: "dev",
-        name: "rasgo sin vector",
-        evidence_memory_ids: ["memory-inexistente"],
-      });
+      db.prepare(
+        "INSERT INTO traits (id, scope, name, evidence_memory_ids, strength, polarity, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)",
+      ).run("01HRASGOSINVECTOR0000000000", "dev", "rasgo sin vector", "[]", 1, "neutral", Date.now(), Date.now());
     } finally {
       db.close();
     }

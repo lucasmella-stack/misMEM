@@ -366,12 +366,14 @@ describe("viewer-api: /api/memory/:id", () => {
 describe("viewer-api: /api/trait/:id", () => {
   it("devuelve las memorias que lo sostienen y marca las que ya no existen", () => {
     const { memoryId } = memoryFrom("a", "evidencia", ["e1"]);
-    const trait = crystallize(db, { scope: "a", name: "rasgo", evidence_memory_ids: [memoryId, "BORRADA"] });
+    const { memoryId: borrada } = memoryFrom("a", "la que se olvida", ["e2"]);
+    const trait = crystallize(db, { scope: "a", name: "rasgo", evidence_memory_ids: [memoryId, borrada] });
+    db.prepare("DELETE FROM memories WHERE id = ?").run(borrada);
 
     const { body } = call((res) => handleTrait(db, res, trait.trait_id));
     expect(body.trait).toMatchObject({ id: trait.trait_id, text: "rasgo", strength: 2 });
     expect(body.evidence?.[0]).toMatchObject({ id: memoryId, text: "evidencia" });
-    expect(body.evidence?.[1]).toEqual({ id: "BORRADA", missing: true });
+    expect(body.evidence?.[1]).toEqual({ id: borrada, missing: true });
     expect(call((res) => handleTrait(db, res, "NOPE")).status).toBe(404);
   });
 });

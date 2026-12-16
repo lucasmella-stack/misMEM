@@ -139,13 +139,6 @@ export function memoryDetail(db: DB, id: string, at: number): MemoryDetail | nul
   return { memory: { ...memoryView(row, at), embedding: embedding ?? null }, episodes, traits };
 }
 
-/** The scopes of some memories: what validates that a trait's evidence exists in its scope. */
-export function memoryScopes(db: DB, ids: readonly string[]): Array<{ id: string; scope: string }> {
-  return db
-    .prepare("SELECT id, scope FROM memories WHERE id IN (SELECT value FROM json_each(?))")
-    .all(JSON.stringify(ids)) as Array<{ id: string; scope: string }>;
-}
-
 const EXISTS_SQL = {
   memory: "SELECT 1 FROM memories WHERE id = ?",
   trait: "SELECT 1 FROM traits WHERE id = ?",

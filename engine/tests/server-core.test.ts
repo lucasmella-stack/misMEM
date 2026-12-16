@@ -183,16 +183,25 @@ describe("MCP tool dispatch", () => {
   });
 
   it("crystallize creates a trait and strengthens it on repeat", async () => {
+    const evidencia = async (marca: string) => {
+      const ep = await ok<{ id: string }>("capture", { scope: "p/a", body: `una evidencia ${marca}` });
+      const m = await ok<{ memory_id: string }>("consolidate", {
+        scope: "p/a",
+        gist: `una evidencia ${marca}`,
+        source_episode_ids: [ep.id],
+      });
+      return m.memory_id;
+    };
     const first = await ok<{ trait_id: string; created: boolean }>("crystallize", {
       scope: "p/a",
       name: "prefers small PRs",
-      evidence_memory_ids: ["m1"],
+      evidence_memory_ids: [await evidencia("uno")],
     });
     expect(first.created).toBe(true);
     const second = await ok<{ trait_id: string; created: boolean; strength: number }>("crystallize", {
       scope: "p/a",
       name: "prefers small PRs",
-      evidence_memory_ids: ["m2"],
+      evidence_memory_ids: [await evidencia("dos")],
     });
     expect(second.created).toBe(false);
     expect(second.trait_id).toBe(first.trait_id);
@@ -540,11 +549,22 @@ describe("MCP tool dispatch: write-time layer embedding", () => {
   });
 
   it("crystallize stores the vector of the new trait", async () => {
+    const evidencia = async (marca: string) => {
+      const ep = await ok<{ id: string }>("capture", { scope: "p/a", body: `una evidencia ${marca}` });
+      const m = await ok<{ memory_id: string }>("consolidate", {
+        scope: "p/a",
+        gist: `una evidencia ${marca}`,
+        source_episode_ids: [ep.id],
+      });
+      return m.memory_id;
+    };
+    const memoria = await evidencia("vector");
+    // The embedder is watched only from here, so the evidence's own vectors stay out of `seen`.
     const seen = await captureEmbedderCalls();
     const r = await ok<{ trait_id: string }>("crystallize", {
       scope: "p/a",
       name: "prefiere PRs pequeños",
-      evidence_memory_ids: ["m1"],
+      evidence_memory_ids: [memoria],
     });
     expect(seen).toContain("prefiere PRs pequeños");
     expect(db.prepare("SELECT layer, item_id FROM layer_embeddings").all()).toEqual([
