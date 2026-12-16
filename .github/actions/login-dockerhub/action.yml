@@ -1,0 +1,25 @@
+name: Login en Docker Hub
+description: >
+  Inicia sesión en Docker Hub para que las descargas no vayan por el cupo anónimo, que se reparte entre
+  todos los runners de la misma IP y un día deja de servir imágenes con «authentication required».
+
+inputs:
+  username:
+    description: Usuario de Docker Hub. Vacío (por ejemplo en una PR desde un fork, que no recibe secretos) salta el login.
+    required: false
+    default: ""
+  password:
+    description: Token de acceso de sólo lectura, nunca la contraseña de la cuenta.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    # Sin secreto se sigue bajando como anónimo, que es lo de siempre: así una PR de un fork no se rompe.
+    - if: ${{ inputs.username != '' && inputs.password != '' }}
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        registry: docker.io
+        username: ${{ inputs.username }}
+        password: ${{ inputs.password }}

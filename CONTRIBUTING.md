@@ -50,6 +50,22 @@ agente propio que es un servidor doméstico: allí los tests corren con `--maxWo
 porque las dos versiones de Node van a la vez y el límite por defecto de 5 s no alcanza. Los tiempos de
 GitHub no cambian.
 
+Cinco de esos jobs arrancan una herramienta que vive en una imagen de Docker Hub (hadolint, actionlint,
+gitleaks y la base `node:22-alpine` de la imagen). Bajarlas sin cuenta va por el cupo anónimo, que se
+reparte entre todos los runners de la misma IP: el 16 de diciembre de 2026 dejó de servirlas con
+`authentication required` y bloqueó los merges durante horas. Por eso antes de cada descarga va
+[`.github/actions/login-dockerhub`](.github/actions/login-dockerhub/action.yml), con dos secretos del
+repositorio:
+
+| Secreto | Qué es |
+|---|---|
+| `DOCKERHUB_USER` | El usuario de Docker Hub |
+| `DOCKERHUB_TOKEN` | Un token de acceso de **sólo lectura** (`Public Repo Read-only`), nunca la contraseña |
+
+Sin ellos el login se salta y las descargas vuelven a ir como anónimas, que es lo que pasa en una PR
+desde un fork: GitHub no le da secretos. Y como un workflow llamado no los hereda, `docker.yml` se los
+pasa a `ci.yml` uno por uno; `secrets: inherit` no sirve porque zizmor lo rechaza.
+
 Aparte, [`labels.yml`](.github/workflows/labels.yml) compara `.github/labels.json` con las etiquetas
 que tiene GitHub cuando ese fichero cambia.
 
