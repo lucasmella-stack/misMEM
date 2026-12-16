@@ -381,6 +381,12 @@ Los defaults son los del código (`engine/src`).
 | `MISMEM_HOOK_SERVER` | `mismem` | Nombre del servidor MCP dentro de esa config |
 | `MISMEM_DIST` | `<repo>/engine/dist` | Binarios que invoca el envoltorio |
 
+**Tests (no se usa en producción)**
+
+| Var | Default | Descripción |
+|-----|---------|-------------|
+| `MISMEM_TEST_SLOWNESS` | `1` | Multiplica los topes de reloj de los tests que lanzan procesos o hablan por socket (`engine/tests/support/wall-clock.ts`). Un agente compartido y lento pone `6`; lo vacío, lo no numérico y lo no positivo valen `1`. Un tope corto es a propósito: un hijo colgado tiene que fallar rápido |
+
 **Instalador (`scripts/install.sh`)**
 
 Las `MISMEM_INSTALL_*` contestan las preguntas del modo sin preguntas (`--yes`). Sin `--yes`, la base, el
