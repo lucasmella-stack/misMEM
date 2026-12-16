@@ -133,6 +133,13 @@ pnpm typecheck && pnpm test && pnpm knip && pnpm dup && pnpm lint && pnpm build
 
 ## Trampas de este repositorio
 
+- **`pipefail` y las tuberías de los scripts**: `scripts/install.sh` y `scripts/mismem-hook.sh` llevan
+  `set -euo pipefail`, así que canalizar hacia `grep -q`, `head` o `read` da la respuesta equivocada cuando
+  la salida no entra de una vez: el productor muere por SIGPIPE y el pipeline se da por fallido. Ya costó dos
+  fallos silenciosos en el mismo script —un puerto ocupado visto como libre y un servidor MCP que respondía
+  reportado como mudo—. Lo vigila `engine/tests/shell-scripts.test.ts`, y el porqué está en
+  [`docs/standards/code-style.md`](docs/standards/code-style.md#shell).
+
 - **La CSP del visor** (`engine/src/viewer-static.ts`) no admite scripts en línea ni fuentes de otro origen:
   la tipografía sale del paquete (`@fontsource-variable/jetbrains-mono`) y el tema se aplica en
   `engine/ui/src/main.tsx` antes del primer render, no desde `index.html`.
