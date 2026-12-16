@@ -151,11 +151,15 @@ jobs:
         run: |
           docker buildx imagetools inspect "$IMAGE:$VERSION"
           # Sin tubería a propósito (docs/standards/code-style.md#shell).
-          manifiesto="$(docker buildx imagetools inspect --raw "$IMAGE:$VERSION")"
-          # Que la lista traiga las dos arquitecturas, no sólo la que se construyó primero.
+          docker buildx imagetools inspect --raw "$IMAGE:$VERSION" > "$RUNNER_TEMP/indice.json"
+          # Se compara el campo, no el texto: el índice viene indentado («"architecture": "amd64"»),
+          # así que buscar la cadena sin espacio no encuentra nunca nada y rechaza una imagen correcta.
+          # El `os` tiene que ser linux: las entradas de atestación van como unknown/unknown.
           for arch in amd64 arm64; do
-            case "$manifiesto" in
-              *'"architecture":"'"$arch"'"'*) ;;
-              *) echo "::error::la imagen publicada no trae linux/$arch"; exit 1 ;;
-            esac
+            jq -e --arg a "$arch" \
+              'any(.manifests[]; .platform.os == "linux" and .platform.architecture == $a)' \
+              "$RUNNER_TEMP/indice.json" > /dev/null || {
+              echo "::error::la imagen publicada no trae linux/$arch"
+              exit 1
+            }
           done

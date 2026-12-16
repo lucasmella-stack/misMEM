@@ -21,6 +21,13 @@
 - `DEPLOY.md`, [`docs/standards/releases.md`](docs/standards/releases.md) y
   [`docs/standards/security.md`](docs/standards/security.md) quedan al día: el `packages: write` ahora está en
   dos jobs.
+- **Probado con un tag `v0.9.4-rc1` de verdad**, porque un `workflow_dispatch` sobre un tag corre el workflow
+  tal como está *en ese tag*: los dos builds nativos pasaron y la imagen se publicó con las dos arquitecturas.
+  El tag y su imagen se borraron después.
+- La comprobación del manifiesto **compara el campo con `jq`, no la cadena**: el índice viene indentado
+  (`"architecture": "amd64"`), así que buscar el texto sin espacio no encontraba nunca nada y daba por mala
+  una imagen correcta. Lo cazó esa prueba con el `rc1`. Exige además `os == "linux"`, porque las entradas de
+  atestación van como `unknown/unknown`.
 
 
 ### Los scripts no vuelven a mentir por `pipefail`
