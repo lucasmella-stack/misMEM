@@ -74,7 +74,7 @@ function undeclared(names: string[]): string[] {
 }
 
 describe("labels.json", () => {
-  it("has unique names and the kinds the standard knows", () => {
+  it("tiene nombres únicos y los tipos que el estándar conoce", () => {
     expect(new Set(labels.map((l) => l.name)).size).toBe(labels.length);
     const kinds = new Set(["type", "modifier", "area", "priority", "github-default"]);
     expect(labels.filter((l) => !kinds.has(l.kind)).map((l) => l.name)).toEqual([]);
@@ -82,7 +82,7 @@ describe("labels.json", () => {
 });
 
 describe("issue forms", () => {
-  it("exist, and each one sets its labels in flow style", () => {
+  it("existen, y cada una pone sus etiquetas en estilo de flujo", () => {
     expect(forms.length).toBeGreaterThan(0);
     for (const form of forms) {
       const text = read(`.github/ISSUE_TEMPLATE/${form}`);
@@ -98,7 +98,7 @@ describe("issue forms", () => {
     }
   });
 
-  it("cover every type label, or list it as form-less with a reason", () => {
+  it("cubren cada etiqueta de tipo, o la listan sin formulario y con un motivo", () => {
     const covered = new Set(forms.flatMap((f) => flowLabels(read(`.github/ISSUE_TEMPLATE/${f}`))));
     const missing = typeLabels.filter((l) => !covered.has(l) && !(l in FORMLESS));
     expect(missing, "type labels with neither a form nor a FORMLESS entry").toEqual([]);
@@ -110,7 +110,7 @@ describe("issue forms", () => {
 describe("release.yml", () => {
   const text = read(".github/release.yml");
 
-  it("cites only declared labels, in flow style", () => {
+  it("cita sólo etiquetas declaradas, en estilo de flujo", () => {
     expect(BLOCK_LABELS.test(text), "write labels on one line, as [a, b]").toBe(false);
     const cited = flowLabels(text);
     expect(cited.length).toBeGreaterThan(0);
@@ -119,11 +119,11 @@ describe("release.yml", () => {
 });
 
 describe("PR templates", () => {
-  it("exist for the default flow and for each special one", () => {
+  it("existen para el flujo por defecto y para cada uno especial", () => {
     expect(prTemplates).toEqual(["dependency.md", "documentation.md", "release.md"]);
   });
 
-  it("cite only declared labels in their delimited block", () => {
+  it("citan sólo etiquetas declaradas en su bloque delimitado", () => {
     for (const name of prWithLabels) {
       const cited = blockLabels(read(`.github/PULL_REQUEST_TEMPLATE/${name}`));
       expect(cited.length, `${name}: no label block`).toBeGreaterThan(0);
@@ -139,17 +139,17 @@ describe("CONTRIBUTING.md", () => {
   const text = read("CONTRIBUTING.md");
   const cited = blockLabels(text);
 
-  it("still carries the delimited label block, or this check would read nothing", () => {
+  it("sigue llevando el bloque delimitado de etiquetas, o esta comprobación no leería nada", () => {
     expect(text).toContain(BEGIN);
     expect(text).toContain(END);
     expect(cited.length).toBeGreaterThan(0);
   });
 
-  it("names only declared labels", () => {
+  it("nombra sólo etiquetas declaradas", () => {
     expect(undeclared(cited)).toEqual([]);
   });
 
-  it("names every label that is part of the standard", () => {
+  it("nombra cada etiqueta que forma parte del estándar", () => {
     expect(standardLabels.filter((l) => !cited.includes(l))).toEqual([]);
   });
 });

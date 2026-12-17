@@ -51,12 +51,12 @@ describe("parseOffset", () => {
     expect(parseOffset(raw)).toBe(expected);
   });
 
-  it("treats a missing parameter as 0", () => {
+  it("trata un parámetro que falta como 0", () => {
     expect(parseOffset(null)).toBe(0);
   });
 });
 
-describe("?offset= is parsed the same by /api/recent and /api/memories", () => {
+describe("/api/recent y /api/memories leen ?offset= igual", () => {
   it.each(["Infinity", "-Infinity", "-4", "abc", "NaN", ""])("%j returns the first page on both", (raw) => {
     const first = memoryIds("0");
     expect(first).toHaveLength(2);
@@ -64,12 +64,12 @@ describe("?offset= is parsed the same by /api/recent and /api/memories", () => {
     expect(recentRows(raw)).toBe(2);
   });
 
-  it("a huge offset (1e20) is an empty page on both, not an error", () => {
+  it("un offset enorme (1e20) es una página vacía en ambos, no un error", () => {
     expect(memoryIds("1e20")).toEqual([]);
     expect(recentRows("1e20")).toBe(0);
   });
 
-  it("floors a fractional offset on both", () => {
+  it("trunca un offset fraccionario en ambos", () => {
     expect(memoryIds("1.9")).toEqual(memoryIds("1"));
     expect(memoryIds("1")).not.toEqual(memoryIds("0"));
     expect(recentRows("2.9")).toBe(recentRows("2"));

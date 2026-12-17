@@ -60,7 +60,7 @@ async function ok<T>(name: string, args: Record<string, unknown>): Promise<T> {
 const count = (sql: string): number => (db.prepare(sql).get() as { n: number }).n;
 
 describe("MCP tool dispatch", () => {
-  it("lists every canonical and engram-compat tool", async () => {
+  it("lista cada herramienta canónica y de engram-compat", async () => {
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name);
     for (const canonical of ["capture", "recall", "reinforce", "consolidate", "crystallize", "forget"]) {
@@ -69,21 +69,21 @@ describe("MCP tool dispatch", () => {
     for (const t of ENGRAM_TOOLS) expect(names).toContain(t.name);
   });
 
-  it("capture writes the episode it was asked to write", async () => {
+  it("capture escribe el episodio que se le pidió escribir", async () => {
     const r = await ok<{ id: string; deduped: boolean }>("capture", { scope: "p/a", body: "the nightly job runs at 3am" });
     expect(r.deduped).toBe(false);
     const row = db.prepare("SELECT scope, body FROM episodes WHERE id = ?").get(r.id);
     expect(row).toEqual({ scope: "p/a", body: "the nightly job runs at 3am" });
   });
 
-  it("recall finds what capture stored", async () => {
+  it("recall encuentra lo que guardó capture", async () => {
     await call("capture", { scope: "p/a", body: "zanahoria growth schedule" });
     const r = await ok<{ hits: Array<{ text?: string; body?: string }> }>("recall", { query: "zanahoria" });
     expect(r.hits).toHaveLength(1);
     expect(JSON.stringify(r.hits[0])).toContain("zanahoria");
   });
 
-  it("recall answers with the model view, unindented", async () => {
+  it("recall contesta con la vista del modelo, sin indentar", async () => {
     const ep = await ok<{ id: string }>("capture", { scope: "p/a", body: "zanahoria growth schedule" });
     await ok("consolidate", {
       scope: "p/a",
@@ -109,7 +109,7 @@ describe("MCP tool dispatch", () => {
     expect(captured.text).not.toContain("\n");
   });
 
-  it("consolidate creates the memory and marks its source episodes", async () => {
+  it("consolidate crea la memoria y marca sus episodios de origen", async () => {
     const ep = await ok<{ id: string }>("capture", { scope: "p/a", body: "raw note" });
     const r = await ok<{ memory_id: string; consolidated: number }>("consolidate", {
       scope: "p/a",
@@ -168,7 +168,7 @@ describe("MCP tool dispatch", () => {
     expect(count("SELECT COUNT(*) AS n FROM memory_embeddings")).toBe(64);
   });
 
-  it("reinforce raises the salience of the memory it names", async () => {
+  it("reinforce sube la saliencia de la memoria que nombra", async () => {
     const ep = await ok<{ id: string }>("capture", { scope: "p/a", body: "raw note" });
     const mem = await ok<{ memory_id: string }>("consolidate", {
       scope: "p/a",
@@ -182,7 +182,7 @@ describe("MCP tool dispatch", () => {
     expect(after).toBeGreaterThan(0.2);
   });
 
-  it("crystallize creates a trait and strengthens it on repeat", async () => {
+  it("crystallize crea un rasgo y lo refuerza al repetirse", async () => {
     const evidencia = async (marca: string) => {
       const ep = await ok<{ id: string }>("capture", { scope: "p/a", body: `una evidencia ${marca}` });
       const m = await ok<{ memory_id: string }>("consolidate", {
@@ -208,7 +208,7 @@ describe("MCP tool dispatch", () => {
     expect(count("SELECT COUNT(*) AS n FROM traits")).toBe(1);
   });
 
-  it("forget defaults to a dry run and deletes nothing", async () => {
+  it("forget hace una corrida en seco por defecto y no borra nada", async () => {
     const ep = await ok<{ id: string }>("capture", { scope: "p/a", body: "old note" });
     const mem = await ok<{ memory_id: string }>("consolidate", {
       scope: "p/a",
@@ -226,7 +226,7 @@ describe("MCP tool dispatch", () => {
     expect(count("SELECT COUNT(*) AS n FROM episodes")).toBe(0);
   });
 
-  it("routes the engram-compat aliases to the right behaviour", async () => {
+  it("lleva los alias de engram-compat al comportamiento que toca", async () => {
     const saved = await ok<{ id: string }>("mem_save", { title: "T", content: "engram body", scope: "p/b" });
     const row = db.prepare("SELECT scope, body FROM episodes WHERE id = ?").get(saved.id) as { scope: string; body: string };
     expect(row.scope).toBe("p/b");
@@ -242,7 +242,7 @@ describe("MCP tool dispatch", () => {
     expect(found.hits).toHaveLength(1);
   });
 
-  it("mem_search keeps the raw hits, without date, details or truncated", async () => {
+  it("mem_search conserva los aciertos en bruto, sin fecha, detalles ni truncated", async () => {
     const ep = await ok<{ id: string }>("capture", { scope: "p/a", body: "zanahoria growth schedule" });
     await ok("consolidate", {
       scope: "p/a",
@@ -259,13 +259,13 @@ describe("MCP tool dispatch", () => {
     expect(memory).not.toHaveProperty("truncated");
   });
 
-  it("reports an unknown tool as an error result instead of throwing", async () => {
+  it("informa de una herramienta desconocida como resultado de error en vez de lanzar", async () => {
     const r = await call("no_such_tool", {});
     expect(r.isError).toBe(true);
     expect(r.text).toContain("no_such_tool");
   });
 
-  it("reports invalid arguments as an error result and writes nothing", async () => {
+  it("informa de argumentos inválidos como resultado de error y no escribe nada", async () => {
     const r = await call("capture", { scope: "p/a" });
     expect(r.isError).toBe(true);
     expect(r.text).toContain("Error en capture");
@@ -274,7 +274,7 @@ describe("MCP tool dispatch", () => {
 });
 
 describe("MCP guidance", () => {
-  it("announces usage instructions on initialize, within the cap", async () => {
+  it("anuncia las instrucciones de uso en initialize, dentro del tope", async () => {
     const instructions = client.getInstructions();
 
     expect(instructions).toBeTruthy();
@@ -285,7 +285,7 @@ describe("MCP guidance", () => {
     expect(instructions).toContain("mem_get_observation");
   });
 
-  it("tells the model that truncated means a clipped field and that mem_search shares the miss view", async () => {
+  it("le dice al modelo que truncated es un campo recortado y que mem_search comparte la vista del vacío", async () => {
     const instructions = client.getInstructions() ?? "";
 
     expect(instructions).toContain("has a field clipped");
@@ -293,7 +293,7 @@ describe("MCP guidance", () => {
     expect(instructions).toContain("hint says it matched nothing");
   });
 
-  it("says consolidate saves what the caller wrote, not that it distills by itself", async () => {
+  it("dice que consolidate guarda lo que escribió quien llama, no que destila solo", async () => {
     const { tools } = await client.listTools();
     const instructions = client.getInstructions() ?? "";
 
@@ -302,7 +302,7 @@ describe("MCP guidance", () => {
     expect(tools.find((tool) => tool.name === "consolidate")?.description).toMatch(/^Save a memory you wrote/);
   });
 
-  it("tells the model when to use each canonical tool", async () => {
+  it("le dice al modelo cuándo usar cada herramienta canónica", async () => {
     const { tools } = await client.listTools();
 
     for (const name of ["capture", "recall", "reinforce", "consolidate", "crystallize", "forget"]) {
@@ -310,7 +310,7 @@ describe("MCP guidance", () => {
     }
   });
 
-  it("recall without hits names the scopes that do hold something, without noise", async () => {
+  it("recall sin aciertos nombra los ámbitos que sí tienen algo, sin ruido", async () => {
     await ok("capture", { scope: "p/a", body: "zanahoria growth schedule" });
     await ok("capture", { scope: "p/b", body: "other note" });
     db.prepare(
@@ -324,7 +324,7 @@ describe("MCP guidance", () => {
     expect(r.scopes).toEqual(["p/a", "p/b"]);
   });
 
-  it("recall says the scope it was asked for has nothing that matches", async () => {
+  it("recall dice que el ámbito pedido no tiene nada que coincida", async () => {
     await ok("capture", { scope: "p/a", body: "zanahoria growth schedule" });
 
     const r = await ok<{ scopes: string[]; hint?: string }>("recall", {
@@ -349,7 +349,7 @@ describe("MCP guidance", () => {
     expect(r.hint).not.toContain("scopes");
   });
 
-  it("recall with hits answers exactly as before, without scopes or hint", async () => {
+  it("recall con aciertos contesta igual que antes, sin scopes ni hint", async () => {
     await ok("capture", { scope: "p/a", body: "zanahoria growth schedule" });
 
     const r = await ok<Record<string, unknown>>("recall", { query: "zanahoria" });
@@ -357,7 +357,7 @@ describe("MCP guidance", () => {
     expect(Object.keys(r)).toEqual(["hits"]);
   });
 
-  it("reports a missing field as one readable line per problem, not the Zod JSON", async () => {
+  it("informa de un campo que falta con una línea legible por problema, no con el JSON de Zod", async () => {
     const r = await call("capture", {});
 
     expect(r.isError).toBe(true);
@@ -368,35 +368,35 @@ describe("MCP guidance", () => {
     expect(r.text).not.toContain("{");
   });
 
-  it("reports a wrong argument type with the field and what was expected", async () => {
+  it("informa de un tipo de argumento equivocado con el campo y lo que se esperaba", async () => {
     const r = await call("recall", { query: "x", limit: "ten" });
 
     expect(r.isError).toBe(true);
     expect(r.text).toBe("Error en recall: limit: se esperaba un número");
   });
 
-  it("reports a non-integer number as such, not as a number", async () => {
+  it("informa de un número no entero como tal, no como un número", async () => {
     const r = await call("recall", { query: "x", limit: 2.5 });
 
     expect(r.isError).toBe(true);
     expect(r.text).toBe("Error en recall: limit: se esperaba un número entero");
   });
 
-  it("reports a value below an exclusive minimum as greater than it", async () => {
+  it("informa de un valor por debajo de un mínimo exclusivo como mayor que él", async () => {
     const r = await call("recall", { query: "x", limit: 0 });
 
     expect(r.isError).toBe(true);
     expect(r.text).toBe("Error en recall: limit: tiene que ser mayor que 0");
   });
 
-  it("reports a value above an inclusive maximum as a cap, not as a range", async () => {
+  it("informa de un valor por encima de un máximo inclusivo como un tope, no como un rango", async () => {
     const r = await call("capture", { scope: "x".repeat(200), body: "a" });
 
     expect(r.isError).toBe(true);
     expect(r.text).toBe("Error en capture: scope: no puede pasar de 128 caracteres");
   });
 
-  it("reports a value outside an enum as one of its choices", async () => {
+  it("informa de un valor fuera de un enum como una de sus opciones", async () => {
     const r = await call("crystallize", {
       scope: "p/a",
       name: "prefers small PRs",
@@ -408,7 +408,7 @@ describe("MCP guidance", () => {
     expect(r.text).toBe("Error en crystallize: polarity: debe ser uno de: shadow, light, neutral");
   });
 
-  it("reports missing arguments as a problem with the arguments themselves", async () => {
+  it("informa de argumentos que faltan como un problema de los argumentos mismos", async () => {
     const res = (await client.callTool({ name: "capture" })) as ToolResult;
 
     expect(res.isError).toBe(true);
@@ -539,7 +539,7 @@ describe("MCP tool dispatch: write-time layer embedding", () => {
     return seen;
   }
 
-  it("capture stores the vector of the new episode", async () => {
+  it("capture guarda el vector del episodio nuevo", async () => {
     const seen = await captureEmbedderCalls();
     const r = await ok<{ id: string }>("capture", { scope: "p/a", body: "vector de capture" });
     expect(seen).toContain("vector de capture");
@@ -548,7 +548,7 @@ describe("MCP tool dispatch: write-time layer embedding", () => {
     ]);
   });
 
-  it("crystallize stores the vector of the new trait", async () => {
+  it("crystallize guarda el vector del rasgo nuevo", async () => {
     const evidencia = async (marca: string) => {
       const ep = await ok<{ id: string }>("capture", { scope: "p/a", body: `una evidencia ${marca}` });
       const m = await ok<{ memory_id: string }>("consolidate", {

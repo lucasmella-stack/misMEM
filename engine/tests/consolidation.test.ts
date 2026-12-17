@@ -44,7 +44,7 @@ describe("runConsolidation", () => {
     expect(summary.memories_created).toBe(0);
   });
 
-  describe("MISMEM_CONSOLIDATION_MIN_AGE_HOURS / MIN_EPISODES from the environment", () => {
+  describe("MISMEM_CONSOLIDATION_MIN_AGE_HOURS / MIN_EPISODES desde el entorno", () => {
     const run = async (): Promise<number> => {
       const distillFn = vi.fn(async (_cfg: unknown, _sys: string, user: string) => {
         const id = /[0-9A-HJKMNP-TV-Z]{26}/.exec(user)?.[0] ?? "";
@@ -55,7 +55,7 @@ describe("runConsolidation", () => {
     };
     afterEach(() => vi.unstubAllEnvs());
 
-    it("a garbage MIN_AGE_HOURS falls back to 24 instead of silently consolidating nothing", async () => {
+    it("un MIN_AGE_HOURS con basura cae a 24 en vez de consolidar nada en silencio", async () => {
       for (const n of ["a", "b", "c"]) captureOld("s", `episodio ${n}`, 48);
       vi.stubEnv("MISMEM_CONSOLIDATION_MIN_AGE_HOURS", "abc");
       expect(await run()).toBeGreaterThan(0);
@@ -71,7 +71,7 @@ describe("runConsolidation", () => {
       expect(await run()).toBeGreaterThan(0);
     });
 
-    it("a garbage or zero MIN_EPISODES falls back to 3", async () => {
+    it("un MIN_EPISODES con basura o en cero cae a 3", async () => {
       captureOld("s", "uno", 48);
       captureOld("s", "dos", 48);
       for (const raw of ["abc", "0"]) {

@@ -16,7 +16,7 @@ const episodes = (): Array<{ scope: string; body: string }> =>
   db.prepare("SELECT scope, body FROM episodes ORDER BY created_at, rowid").all() as Array<{ scope: string; body: string }>;
 
 describe("ingestChatGPTExport", () => {
-  it("keeps user and assistant text and drops null, system, tool and empty messages", async () => {
+  it("conserva el texto de user y de assistant, y descarta los mensajes null, system, tool y vacíos", async () => {
     const stats = await ingestChatGPTExport(db, join(FIXTURES, "chatgpt-export"));
 
     const eps = episodes();
@@ -37,7 +37,7 @@ describe("ingestChatGPTExport", () => {
     expect(stats).toEqual({ conversations: 1, messages: 6, skipped: 3 });
   });
 
-  it("skips a conversation whose messages carry no text", async () => {
+  it("salta una conversación cuyos mensajes no llevan texto", async () => {
     const stats = await ingestChatGPTExport(db, join(FIXTURES, "chatgpt-export"));
 
     const eps = episodes();
@@ -47,7 +47,7 @@ describe("ingestChatGPTExport", () => {
     expect(stats.skipped).toBe(3);
   });
 
-  it("is idempotent: importing the same export twice adds nothing", async () => {
+  it("es idempotente: importar el mismo export dos veces no añade nada", async () => {
     await ingestChatGPTExport(db, join(FIXTURES, "chatgpt-export"));
     await ingestChatGPTExport(db, join(FIXTURES, "chatgpt-export"));
     expect(episodes()).toHaveLength(1);
@@ -55,7 +55,7 @@ describe("ingestChatGPTExport", () => {
 });
 
 describe("ingestVSCodeTranscripts", () => {
-  it("imports the readable lines of a transcript and survives a malformed JSONL line", async () => {
+  it("importa las líneas legibles de un transcript y sobrevive a una línea JSONL mal formada", async () => {
     const stats = await ingestVSCodeTranscripts(db, join(FIXTURES, "vscode-user"));
 
     const eps = episodes();
@@ -73,7 +73,7 @@ describe("ingestVSCodeTranscripts", () => {
     expect(stats).toEqual({ files: 1, records: 3, skipped: 2 });
   });
 
-  it("returns zeroes when the user dir has no workspaceStorage", async () => {
+  it("devuelve ceros cuando el directorio del usuario no tiene workspaceStorage", async () => {
     const stats = await ingestVSCodeTranscripts(db, join(FIXTURES, "chatgpt-export"));
     expect(stats).toEqual({ files: 0, records: 0, skipped: 0 });
     expect(episodes()).toHaveLength(0);

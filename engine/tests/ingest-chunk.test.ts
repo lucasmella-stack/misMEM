@@ -21,11 +21,11 @@ const bodies = (): string[] =>
   (db.prepare("SELECT body FROM episodes ORDER BY rowid").all() as Array<{ body: string }>).map((r) => r.body);
 
 describe("chunkText", () => {
-  it("keeps the 80k cap", () => {
+  it("conserva el tope de 80k", () => {
     expect(CHUNK_BYTES).toBe(80_000);
   });
 
-  it("returns short text whole and splits at the cap without losing a character", () => {
+  it("devuelve entero un texto corto y parte en el tope sin perder un carácter", () => {
     expect(chunkText("abc")).toEqual(["abc"]);
     expect(chunkText("x".repeat(CHUNK_BYTES))).toHaveLength(1);
     const text = "y".repeat(CHUNK_BYTES * 2 + 5);
@@ -35,8 +35,8 @@ describe("chunkText", () => {
   });
 });
 
-describe("the ingesters chunk with it", () => {
-  it("chatgpt: a conversation over the cap becomes tagged chunks", async () => {
+describe("los importadores trocean con él", () => {
+  it("chatgpt: una conversación que pasa del tope se vuelve trozos etiquetados", async () => {
     const conv = {
       id: "c1",
       title: "t",
@@ -68,7 +68,7 @@ describe("the ingesters chunk with it", () => {
     expect(bodies()[0]).toMatch(/source: conversations\.json$/);
   });
 
-  it("vscode: a transcript over the cap is split in chunks of at most the cap", async () => {
+  it("vscode: un transcript que pasa del tope se parte en trozos que no lo superan", async () => {
     const t = join(dir, "workspaceStorage", "ws1", "GitHub.copilot-chat", "transcripts");
     mkdirSync(t, { recursive: true });
     writeFileSync(join(t, "a.jsonl"), `${JSON.stringify({ role: "user", content: "w".repeat(CHUNK_BYTES + 100) })}\n`);

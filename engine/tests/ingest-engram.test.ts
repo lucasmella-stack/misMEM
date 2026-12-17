@@ -55,7 +55,7 @@ function makeEngramDb(file: string): void {
 }
 
 describe("readEngramDb", () => {
-  it("reads live observations, summarised sessions and every prompt", () => {
+  it("lee las observaciones vivas, las sesiones resumidas y cada prompt", () => {
     const file = join(dir, "engram.db");
     makeEngramDb(file);
 
@@ -66,7 +66,7 @@ describe("readEngramDb", () => {
     expect(source.prompts.map((p) => p.id)).toEqual([1]);
   });
 
-  it("leaves the source file byte-identical and creates no -wal or -shm", () => {
+  it("deja el fichero de origen idéntico byte a byte y no crea -wal ni -shm", () => {
     const file = join(dir, "engram.db");
     makeEngramDb(file);
     const before = readFileSync(file);
@@ -82,7 +82,7 @@ describe("readEngramDb", () => {
   // Reading writes nothing, so an existing file looks the same with or without the flag; the
   // open flags only show up in what SQLite is willing to create. Without `readonly: true` the
   // connection creates this file, so this test is the one that catches the regression.
-  it("refuses a missing source instead of creating an empty database there", () => {
+  it("rechaza un origen que no existe en vez de crear ahí una base vacía", () => {
     const missing = join(dir, "missing.db");
 
     expect(() => readEngramDb(missing)).toThrow(/unable to open/i);
@@ -91,7 +91,7 @@ describe("readEngramDb", () => {
 });
 
 describe("migrateEngram", () => {
-  it("maps observations, sessions and prompts to episodes with their scope", () => {
+  it("lleva observaciones, sesiones y prompts a episodios con su ámbito", () => {
     const file = join(dir, "engram.db");
     makeEngramDb(file);
     const dst = openDb(":memory:");
@@ -116,7 +116,7 @@ describe("migrateEngram", () => {
     dst.close();
   });
 
-  it("is idempotent: a second run inserts nothing and counts the duplicates", () => {
+  it("es idempotente: una segunda corrida no inserta nada y cuenta los duplicados", () => {
     const file = join(dir, "engram.db");
     makeEngramDb(file);
     const source = readEngramDb(file);
@@ -129,7 +129,7 @@ describe("migrateEngram", () => {
 });
 
 describe("mismem-migrate-engram", () => {
-  it("prints the same report and writes the target database", () => {
+  it("imprime el mismo informe y escribe la base de destino", () => {
     const source = join(dir, "engram.db");
     makeEngramDb(source);
     const target = join(dir, "mem.db");

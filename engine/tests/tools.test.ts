@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 
 describe("capture", () => {
-  it("stores an episode and returns its id", () => {
+  it("guarda un episodio y devuelve su id", () => {
     const { id } = capture(db, { scope: "test", body: "hola mundo" });
     expect(id).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/);
     const row = db.prepare("SELECT * FROM episodes WHERE id = ?").get(id) as {
@@ -25,13 +25,13 @@ describe("capture", () => {
     expect(row.body).toBe("hola mundo");
   });
 
-  it("rejects empty body", () => {
+  it("rechaza un cuerpo vacío", () => {
     expect(() => capture(db, { scope: "test", body: "" })).toThrow();
   });
 });
 
 describe("recall", () => {
-  it("finds episodes via FTS and respects scope", () => {
+  it("encuentra episodios por FTS y respeta el ámbito", () => {
     capture(db, { scope: "a", body: "alpha beta gamma" });
     capture(db, { scope: "b", body: "alpha delta" });
     const { hits } = recall(db, { query: "alpha", scope: "a" });
@@ -39,13 +39,13 @@ describe("recall", () => {
     expect(hits[0]?.scope).toBe("a");
   });
 
-  it("returns empty when no match", () => {
+  it("devuelve vacío cuando no hay coincidencia", () => {
     capture(db, { scope: "a", body: "alpha" });
     const { hits } = recall(db, { query: "zeta" });
     expect(hits).toEqual([]);
   });
 
-  it("does not give a trait a fixed step over an equally matching memory", () => {
+  it("no le da a un rasgo una ventaja fija sobre una memoria que coincide igual", () => {
     const { id: ep } = capture(db, { scope: "s", body: "patron recurrente" });
     const { memory_id } = consolidate(db, {
       scope: "s",
@@ -65,7 +65,7 @@ describe("recall", () => {
 });
 
 describe("consolidate", () => {
-  it("creates memory and links episodes", () => {
+  it("crea la memoria y enlaza los episodios", () => {
     const { id: e1 } = capture(db, { scope: "s", body: "uno" });
     const { id: e2 } = capture(db, { scope: "s", body: "dos" });
     const { memory_id, consolidated } = consolidate(db, {
@@ -119,7 +119,7 @@ describe("consolidate", () => {
 });
 
 describe("crystallize", () => {
-  it("creates a new trait", () => {
+  it("crea un rasgo nuevo", () => {
     const { id: ep } = capture(db, { scope: "s", body: "x" });
     const { memory_id } = consolidate(db, {
       scope: "s",
@@ -136,7 +136,7 @@ describe("crystallize", () => {
     expect(strength).toBe(1);
   });
 
-  it("strengthens existing trait on repeat", () => {
+  it("refuerza un rasgo que ya existe al repetirse", () => {
     const { id: ep } = capture(db, { scope: "s", body: "x" });
     const { memory_id } = consolidate(db, {
       scope: "s",
@@ -245,7 +245,7 @@ describe("MISMEM_REINFORCE_ON_RECALL", () => {
 });
 
 describe("forget", () => {
-  it("dry_run reports counts without deleting", () => {
+  it("dry_run informa de los recuentos sin borrar", () => {
     const { id: ep } = capture(db, { scope: "s", body: "x" });
     consolidate(db, { scope: "s", gist: "g", source_episode_ids: [ep] });
     db.prepare("UPDATE episodes SET created_at = ? WHERE id = ?").run(
@@ -260,7 +260,7 @@ describe("forget", () => {
     expect(still.n).toBe(1);
   });
 
-  it("actually deletes when dry_run=false", () => {
+  it("borra de verdad con dry_run=false", () => {
     const { id: ep } = capture(db, { scope: "s", body: "x" });
     consolidate(db, { scope: "s", gist: "g", source_episode_ids: [ep] });
     db.prepare("UPDATE episodes SET created_at = ? WHERE id = ?").run(
@@ -274,7 +274,7 @@ describe("forget", () => {
     expect(still.n).toBe(0);
   });
 
-  it("keeps a forgettable memory while one of its episodes is newer than before_days", () => {
+  it("conserva una memoria olvidable mientras uno de sus episodios es más nuevo que before_days", () => {
     const { id: ep } = capture(db, { scope: "s", body: "evidencia reciente" });
     const { memory_id } = consolidate(db, {
       scope: "s",
@@ -309,7 +309,7 @@ describe("forget", () => {
     expect(db.prepare("SELECT 1 FROM episodes WHERE id = ?").get(ep)).toBeDefined();
   });
 
-  it("deletes that memory with its episodes once every one of them is older than before_days", () => {
+  it("borra esa memoria con sus episodios en cuanto todos son más viejos que before_days", () => {
     const { id: ep } = capture(db, { scope: "s", body: "evidencia vieja" });
     const { memory_id } = consolidate(db, {
       scope: "s",
@@ -344,7 +344,7 @@ describe("forget", () => {
     expect(db.prepare("SELECT 1 FROM episodes WHERE id = ?").get(ep)).toBeUndefined();
   });
 
-  it("dry_run counts exactly what the real run deletes", () => {
+  it("dry_run cuenta exactamente lo que borra la corrida real", () => {
     const { id: oldEp } = capture(db, { scope: "s", body: "viejo uno" });
     const { id: olderEp } = capture(db, { scope: "s", body: "viejo dos" });
     const { memory_id: forgettable } = consolidate(db, {

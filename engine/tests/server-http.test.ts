@@ -166,13 +166,13 @@ afterAll(async () => {
 });
 
 describe("server-http without auth", () => {
-  it("answers /healthz on loopback", async () => {
+  it("contesta /healthz en loopback", async () => {
     const r = await send(open.port, "/healthz");
     expect(r.status).toBe(200);
     expect(JSON.parse(r.body)).toEqual({ status: "ok", service: "mismem" });
   });
 
-  it("binds loopback only, as bindHost() promises", async () => {
+  it("enlaza sólo loopback, como promete bindHost()", async () => {
     expect(open.log()).toContain(`http://127.0.0.1:${open.port}`);
   });
 
@@ -198,23 +198,23 @@ describe("server-http without auth", () => {
     expect(code).toBe("ECONNREFUSED");
   });
 
-  it("rejects a Host header that is not loopback with 403", async () => {
+  it("rechaza con 403 una cabecera Host que no es loopback", async () => {
     const r = await send(open.port, "/healthz", { headers: { host: "evil.example.com" } });
     expect(r.status).toBe(403);
   });
 
-  it("accepts loopback Host names", async () => {
+  it("acepta los nombres de Host de loopback", async () => {
     const r = await send(open.port, "/healthz", { headers: { host: `localhost:${open.port}` } });
     expect(r.status).toBe(200);
   });
 
-  it("serves /mcp without credentials", async () => {
+  it("sirve /mcp sin credenciales", async () => {
     const r = await send(open.port, "/mcp", { method: "POST", headers: mcpHeaders, body: mcpInit });
     expect(r.status).toBe(200);
     expect(r.body).toContain("mismem");
   });
 
-  it("answers GET /api/embeddings with the semantic index status", async () => {
+  it("contesta GET /api/embeddings con el estado del índice semántico", async () => {
     const r = await send(open.port, "/api/embeddings");
 
     expect(r.status).toBe(200);
@@ -226,7 +226,7 @@ describe("server-http without auth", () => {
     });
   });
 
-  it("returns 415 for a non-JSON POST /mcp and 404 for an unknown path", async () => {
+  it("devuelve 415 ante un POST /mcp que no es JSON y 404 ante una ruta desconocida", async () => {
     const bad = await send(open.port, "/mcp", { method: "POST", headers: { "content-type": "text/plain" }, body: "x" });
     expect(bad.status).toBe(415);
     expect((await send(open.port, "/nope")).status).toBe(404);
@@ -234,11 +234,11 @@ describe("server-http without auth", () => {
 });
 
 describe("server-http with MISMEM_AUTH_USER/PASS", () => {
-  it("keeps /healthz open", async () => {
+  it("deja /healthz abierto", async () => {
     expect((await send(secured.port, "/healthz")).status).toBe(200);
   });
 
-  it("returns 401 on /mcp and /api without credentials: a caller reads an error, not HTML", async () => {
+  it("devuelve 401 en /mcp y /api sin credenciales: quien llama lee un error, no HTML", async () => {
     for (const path of ["/mcp", "/api/stats"]) {
       const post = path === "/mcp";
       const r = await send(secured.port, path, post ? { method: "POST", headers: mcpHeaders, body: mcpInit } : {});
@@ -246,14 +246,14 @@ describe("server-http with MISMEM_AUTH_USER/PASS", () => {
     }
   });
 
-  it("sends a person to the form instead of the browser's dialog", async () => {
+  it("manda a una persona al formulario en vez de al diálogo del navegador", async () => {
     // http.request does not follow redirects, so the 302 arrives as it is.
     const r = await send(secured.port, "/viewer");
 
     expect(r.status).toBe(302);
   });
 
-  it("returns 401 for wrong credentials", async () => {
+  it("devuelve 401 con credenciales equivocadas", async () => {
     const r = await send(secured.port, "/mcp", {
       method: "POST",
       headers: { ...mcpHeaders, authorization: basic(AUTH.user, "wrong") },
@@ -262,7 +262,7 @@ describe("server-http with MISMEM_AUTH_USER/PASS", () => {
     expect(r.status).toBe(401);
   });
 
-  it("lets the right credentials through to the MCP handler", async () => {
+  it("deja pasar las credenciales correctas hasta el handler de MCP", async () => {
     const r = await send(secured.port, "/mcp", {
       method: "POST",
       headers: { ...mcpHeaders, authorization: basic(AUTH.user, AUTH.pass) },
@@ -272,7 +272,7 @@ describe("server-http with MISMEM_AUTH_USER/PASS", () => {
     expect(r.body).toContain("mismem");
   });
 
-  it("lets the right credentials through to the API", async () => {
+  it("deja pasar las credenciales correctas hasta la API", async () => {
     const r = await send(secured.port, "/api/stats", { headers: { authorization: basic(AUTH.user, AUTH.pass) } });
     expect(r.status).toBe(200);
   });

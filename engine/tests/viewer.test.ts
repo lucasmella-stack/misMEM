@@ -44,7 +44,7 @@ function urlFor(path: string): URL {
 }
 
 describe("viewer: /api/stats", () => {
-  it("returns counts for empty db", () => {
+  it("devuelve los recuentos de una base vacía", () => {
     const res = mockRes();
     handleStats(db, res as unknown as import("node:http").ServerResponse);
     expect(res.statusCode).toBe(200);
@@ -58,7 +58,7 @@ describe("viewer: /api/stats", () => {
     expect(j.last).toBeNull();
   });
 
-  it("counts episodes and reports top scopes", () => {
+  it("cuenta los episodios e informa de los ámbitos con más", () => {
     capture(db, { scope: "a", body: "uno" });
     capture(db, { scope: "a", body: "dos" });
     capture(db, { scope: "b", body: "tres" });
@@ -72,7 +72,7 @@ describe("viewer: /api/stats", () => {
 });
 
 describe("viewer: /api/recent", () => {
-  it("returns latest episodes with stable order", () => {
+  it("devuelve los últimos episodios en un orden estable", () => {
     capture(db, { scope: "a", body: "first" });
     capture(db, { scope: "a", body: "second" });
     capture(db, { scope: "a", body: "third" });
@@ -87,7 +87,7 @@ describe("viewer: /api/recent", () => {
     expect(j.rows[0].text).toBe("third");
   });
 
-  it("filters episodes by scope", () => {
+  it("filtra los episodios por ámbito", () => {
     capture(db, { scope: "a", body: "alpha" });
     capture(db, { scope: "b", body: "beta" });
     const res = mockRes();
@@ -198,7 +198,7 @@ describe("viewer: /api/recent", () => {
     expect(rows.map((row: { id: string }) => row.id)).toEqual([...ids].sort().reverse());
   });
 
-  it("rejects invalid layer", () => {
+  it("rechaza una capa inválida", () => {
     const res = mockRes();
     handleRecent(
       db,
@@ -210,7 +210,7 @@ describe("viewer: /api/recent", () => {
 });
 
 describe("viewer: /api/search", () => {
-  it("returns FTS hits", async () => {
+  it("devuelve los aciertos de FTS", async () => {
     capture(db, { scope: "x", body: "alpha beta gamma" });
     const res = mockRes();
     await handleSearch(
@@ -254,7 +254,7 @@ describe("viewer: /api/search", () => {
     expect(whole.truncated).toBe(false);
   });
 
-  it("rejects empty query", async () => {
+  it("rechaza una consulta vacía", async () => {
     const res = mockRes();
     await handleSearch(
       db,

@@ -339,7 +339,7 @@ describe("handleAction", () => {
     expect(remaining()).toBe(1);
   });
 
-  it("consolidate validates the scope with the shared Scope rules", async () => {
+  it("consolidate valida el ámbito con las reglas compartidas de Scope", async () => {
     const started: Array<string | undefined> = [];
     const job = {
       start: (scope?: string) => {

@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 
 describe("engram-compat: tool registration", () => {
-  it("exports the canonical engram tool set", async () => {
+  it("exporta el catálogo canónico de herramientas de engram", async () => {
     const names = ENGRAM_TOOLS.map((t) => t.name);
     expect(names).toEqual(
       expect.arrayContaining([
@@ -43,7 +43,7 @@ describe("engram-compat: tool registration", () => {
 });
 
 describe("engram-compat: mem_save → capture", () => {
-  it("creates an episode with formatted body", async () => {
+  it("crea un episodio con el cuerpo formateado", async () => {
     const result = (await dispatchEngramTool(db, "mem_save", {
       title: "Migrate engram",
       type: "decision",
@@ -61,7 +61,7 @@ describe("engram-compat: mem_save → capture", () => {
     expect(row.scope).toBe("engram-compat");
   });
 
-  it("respects custom scope", async () => {
+  it("respeta un ámbito propio", async () => {
     const r = (await dispatchEngramTool(db, "mem_save", {
       title: "x",
       content: "y",
@@ -75,7 +75,7 @@ describe("engram-compat: mem_save → capture", () => {
 });
 
 describe("engram-compat: mem_search → recall", () => {
-  it("returns FTS hits", async () => {
+  it("devuelve los aciertos de FTS", async () => {
     capture(db, { scope: "x", body: "alpha beta gamma" });
     const out = (await dispatchEngramTool(db, "mem_search", { query: "alpha" })) as {
       hits: unknown[];
@@ -83,14 +83,14 @@ describe("engram-compat: mem_search → recall", () => {
     expect(out.hits.length).toBe(1);
   });
 
-  it("keeps the hits-only shape when it finds something", async () => {
+  it("conserva la forma de sólo aciertos cuando encuentra algo", async () => {
     capture(db, { scope: "x", body: "alpha beta gamma" });
     const out = await dispatchEngramTool(db, "mem_search", { query: "alpha" });
 
     expect(Object.keys(out as Record<string, unknown>)).toEqual(["hits"]);
   });
 
-  it("adds the scopes that hold content and the hint when it finds nothing", async () => {
+  it("añade los ámbitos con contenido y el aviso cuando no encuentra nada", async () => {
     capture(db, { scope: "p/a", body: "alpha beta gamma" });
 
     const out = (await dispatchEngramTool(db, "mem_search", {
@@ -105,7 +105,7 @@ describe("engram-compat: mem_search → recall", () => {
 });
 
 describe("engram-compat: mem_context", () => {
-  it("returns latest N episodes ordered by recency", async () => {
+  it("devuelve los últimos N episodios ordenados por fecha", async () => {
     capture(db, { scope: "a", body: "first" });
     capture(db, { scope: "a", body: "second" });
     capture(db, { scope: "b", body: "third" });
@@ -116,7 +116,7 @@ describe("engram-compat: mem_context", () => {
     expect(out.hits[0]?.text).toBe("third");
   });
 
-  it("filters by scope", async () => {
+  it("filtra por ámbito", async () => {
     capture(db, { scope: "a", body: "alpha" });
     capture(db, { scope: "b", body: "beta" });
     const out = (await dispatchEngramTool(db, "mem_context", {
@@ -129,7 +129,7 @@ describe("engram-compat: mem_context", () => {
 });
 
 describe("engram-compat: mem_get_observation", () => {
-  it("returns episode by id", async () => {
+  it("devuelve un episodio por id", async () => {
     const { id } = capture(db, { scope: "s", body: "raw text" });
     const out = (await dispatchEngramTool(db, "mem_get_observation", { id })) as {
       layer: string;
@@ -139,7 +139,7 @@ describe("engram-compat: mem_get_observation", () => {
     expect(out.text).toBe("raw text");
   });
 
-  it("returns memory by id", async () => {
+  it("devuelve una memoria por id", async () => {
     const { id: ep } = capture(db, { scope: "s", body: "x" });
     const { memory_id } = consolidate(db, {
       scope: "s",
@@ -153,7 +153,7 @@ describe("engram-compat: mem_get_observation", () => {
     expect(out.gist).toBe("summary");
   });
 
-  it("returns trait by id", async () => {
+  it("devuelve un rasgo por id", async () => {
     const { id: ep } = capture(db, { scope: "s", body: "x" });
     const { memory_id } = consolidate(db, {
       scope: "s",
@@ -172,7 +172,7 @@ describe("engram-compat: mem_get_observation", () => {
     expect(out.name).toBe("trait-name");
   });
 
-  it("throws on missing id", async () => {
+  it("lanza error con un id que no existe", async () => {
     await expect(
       dispatchEngramTool(db, "mem_get_observation", { id: "doesnotexist" }),
     ).rejects.toThrow(/no existe/);
@@ -180,7 +180,7 @@ describe("engram-compat: mem_get_observation", () => {
 });
 
 describe("engram-compat: mem_update", () => {
-  it("updates a memory's gist", async () => {
+  it("actualiza el gist de una memoria", async () => {
     const { id: ep } = capture(db, { scope: "s", body: "x" });
     const { memory_id } = consolidate(db, {
       scope: "s",
@@ -349,7 +349,7 @@ describe("engram-compat: mem_update", () => {
     ).toBeUndefined();
   });
 
-  it("rolls the gist back when invalidating the embedding fails", async () => {
+  it("deshace el cambio del gist cuando falla invalidar el vector", async () => {
     const { id: ep } = capture(db, { scope: "s", body: "x" });
     const { memory_id } = consolidate(db, {
       scope: "s",
@@ -377,7 +377,7 @@ describe("engram-compat: mem_update", () => {
     expect(row.gist).toBe("old");
   });
 
-  it("appends new episode if id not found", async () => {
+  it("añade un episodio nuevo si el id no aparece", async () => {
     const out = (await dispatchEngramTool(db, "mem_update", {
       id: "01ABCDEFGHIJKLMNPQRSTVWXYZ",
       content: "fallback",
@@ -388,7 +388,7 @@ describe("engram-compat: mem_update", () => {
 });
 
 describe("engram-compat: mem_suggest_topic_key", () => {
-  it("classifies by keywords + slug", async () => {
+  it("clasifica por palabras clave y slug", async () => {
     const out = (await dispatchEngramTool(db, "mem_suggest_topic_key", {
       title: "Fix N+1 query bug",
       content: "found in UserList component",
@@ -398,14 +398,14 @@ describe("engram-compat: mem_suggest_topic_key", () => {
 });
 
 describe("engram-compat: session no-ops", () => {
-  it("mem_session_start returns ack", async () => {
+  it("mem_session_start contesta ack", async () => {
     const out = (await dispatchEngramTool(db, "mem_session_start", {})) as {
       ok: boolean;
     };
     expect(out.ok).toBe(true);
   });
 
-  it("mem_session_end returns ack", async () => {
+  it("mem_session_end contesta ack", async () => {
     const out = (await dispatchEngramTool(db, "mem_session_end", {})) as {
       ok: boolean;
     };
@@ -444,7 +444,7 @@ describe("engram-compat: aliases that write episodes embed like capture", () => 
     };
   }
 
-  it("mem_save stores the vector of the new episode", async () => {
+  it("mem_save guarda el vector del episodio nuevo", async () => {
     const seen: string[] = [];
     await dispatchEngramTool(
       db,
@@ -459,7 +459,7 @@ describe("engram-compat: aliases that write episodes embed like capture", () => 
     ).toEqual({ n: 1 });
   });
 
-  it("mem_session_summary stores the vector of the new episode", async () => {
+  it("mem_session_summary guarda el vector del episodio nuevo", async () => {
     const seen: string[] = [];
     await dispatchEngramTool(
       db,
@@ -474,7 +474,7 @@ describe("engram-compat: aliases that write episodes embed like capture", () => 
     ).toEqual({ n: 1 });
   });
 
-  it("mem_save_prompt stores the vector of the new episode", async () => {
+  it("mem_save_prompt guarda el vector del episodio nuevo", async () => {
     const seen: string[] = [];
     const out = (await dispatchEngramTool(
       db,
@@ -489,7 +489,7 @@ describe("engram-compat: aliases that write episodes embed like capture", () => 
     ]);
   });
 
-  it("mem_update fallback stores the vector of the appended episode", async () => {
+  it("el repliegue de mem_update guarda el vector del episodio añadido", async () => {
     const seen: string[] = [];
     const out = (await dispatchEngramTool(
       db,
