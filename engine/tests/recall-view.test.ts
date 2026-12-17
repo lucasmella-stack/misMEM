@@ -64,7 +64,7 @@ describe("topes publicados", () => {
 });
 
 describe("recallForModel", () => {
-  describe("in a host zone far from UTC", () => {
+  describe("en una zona horaria lejos de UTC", () => {
     const hostTz = process.env.TZ;
     // A host in UTC would pass the date test even with a local-time formatter, so it runs 14
     // hours ahead, where the fixed clock below falls on the next day.
@@ -76,7 +76,7 @@ describe("recallForModel", () => {
       else process.env.TZ = hostTz;
     });
 
-    it("adds a UTC date, keeps created_at, via and the order of the hits", () => {
+    it("añade una fecha UTC y conserva created_at, via y el orden de los aciertos", () => {
       const db = openDb(":memory:");
       insertMemory(db, { id: "m1", gist: "gist", salience: 0.834 });
       insertTrait(db, "t1", "prefers small PRs", "shadow");
@@ -101,7 +101,7 @@ describe("recallForModel", () => {
     });
   });
 
-  it("omits date when created_at is not a usable epoch, without failing the whole recall", () => {
+  it("omite la fecha cuando created_at no es un epoch usable, sin romper el recall entero", () => {
     const db = openDb(":memory:");
     const hits = recallForModel(db, [
       // Not finite: what a corrupted row holds, and there is no date to report for it.
@@ -119,7 +119,7 @@ describe("recallForModel", () => {
     db.close();
   });
 
-  it("reads the details of every memory in one batch query and omits empty ones", () => {
+  it("lee los detalles de cada memoria en una sola consulta y omite los vacíos", () => {
     const db = openDb(":memory:");
     insertMemory(db, { id: "m1", gist: "one", details: "Run the migration before the deploy" });
     insertMemory(db, { id: "m2", gist: "two", details: null });
@@ -140,7 +140,7 @@ describe("recallForModel", () => {
     db.close();
   });
 
-  it("keeps a text and details of exactly the cap whole, without truncated", () => {
+  it("conserva enteros un texto y unos detalles de justo el tope, sin truncated", () => {
     const db = openDb(":memory:");
     insertMemory(db, { id: "m1", gist: "gist", details: "d".repeat(MAX_DETAILS_CHARS) });
     const [view] = recallForModel(db, [hit({ layer: "memory", id: "m1", text: "t".repeat(MAX_TEXT_CHARS) })]);
@@ -151,7 +151,7 @@ describe("recallForModel", () => {
     db.close();
   });
 
-  it("cuts text at the cap with an ellipsis and never splits an emoji", () => {
+  it("corta el texto en el tope con puntos suspensivos y nunca parte un emoji", () => {
     const db = openDb(":memory:");
     const body = `${"a".repeat(MAX_TEXT_CHARS - 2)}😀${"b".repeat(50)}`;
     const [view] = recallForModel(db, [hit({ layer: "episode", id: "e1", text: body })]);
@@ -163,7 +163,7 @@ describe("recallForModel", () => {
     db.close();
   });
 
-  it("cuts details at their own cap and marks the hit truncated", () => {
+  it("corta los detalles en su propio tope y marca el acierto como truncated", () => {
     const db = openDb(":memory:");
     const details = `${"d".repeat(MAX_DETAILS_CHARS)}tail`;
     insertMemory(db, { id: "m1", gist: "gist", details });
@@ -176,7 +176,7 @@ describe("recallForModel", () => {
     db.close();
   });
 
-  it("leaves short strings untouched and without truncated", () => {
+  it("deja intactas las cadenas cortas y sin truncated", () => {
     const db = openDb(":memory:");
     insertMemory(db, { id: "m1", gist: "gist", details: "short detail" });
 
@@ -188,7 +188,7 @@ describe("recallForModel", () => {
     db.close();
   });
 
-  it("includes polarity only when it is not neutral", () => {
+  it("incluye la polaridad sólo cuando no es neutral", () => {
     const db = openDb(":memory:");
     insertTrait(db, "shadow", "avoids reviews", "shadow");
     insertTrait(db, "neutral", "uses TypeScript", "neutral");
@@ -208,7 +208,7 @@ describe("recallForModel", () => {
 });
 
 describe("recallMissForModel", () => {
-  it("lists the scopes with memories, traits or pending episodes, most populated first", () => {
+  it("lista los ámbitos con memorias, rasgos o episodios pendientes, primero los más poblados", () => {
     const db = openDb(":memory:");
     insertMemory(db, { id: "m1", gist: "one", scope: "p/a" });
     insertMemory(db, { id: "m2", gist: "two", scope: "p/a" });
@@ -237,7 +237,7 @@ describe("recallMissForModel", () => {
     db.close();
   });
 
-  it("caps the list at 20 scopes and keeps the most populated ones", () => {
+  it("topa la lista en 20 ámbitos y conserva los más poblados", () => {
     const db = openDb(":memory:");
     // Distinct counts per scope, so which one falls outside the cap does not depend on collation.
     for (let i = 0; i <= 20; i++) {
@@ -253,7 +253,7 @@ describe("recallMissForModel", () => {
     db.close();
   });
 
-  it("says that the scope it was asked for has nothing, and points at the scopes that do", () => {
+  it("dice que el ámbito pedido no tiene nada, y señala los que sí", () => {
     const db = openDb(":memory:");
     insertMemory(db, { id: "m1", gist: "one", scope: "p/a" });
 
@@ -279,7 +279,7 @@ describe("recallMissForModel", () => {
     db.close();
   });
 
-  it("adds no hint when no scope was asked for, even with nothing stored", () => {
+  it("no añade aviso cuando no se pidió ningún ámbito, ni siquiera sin nada guardado", () => {
     const db = openDb(":memory:");
     expect(recallMissForModel(db)).toEqual({ scopes: [] });
     db.close();

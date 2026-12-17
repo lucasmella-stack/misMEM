@@ -14,7 +14,7 @@ const triggerSql = (db: ReturnType<typeof openDb>, name: string): string[] =>
   );
 
 describe("memories_au and traits_au", () => {
-  it("exist exactly once and only fire on the columns that feed the FTS index", () => {
+  it("existen una sola vez y sólo se disparan en las columnas que alimentan el índice FTS", () => {
     const db = openDb(":memory:");
     expect(triggerSql(db, "memories_au")).toHaveLength(1);
     expect(triggerSql(db, "memories_au")[0]).toMatch(/AFTER UPDATE OF gist, details ON memories/);
@@ -22,7 +22,7 @@ describe("memories_au and traits_au", () => {
     expect(triggerSql(db, "traits_au")[0]).toMatch(/AFTER UPDATE OF name ON traits/);
   });
 
-  it("keep the FTS index in step with an edited gist and trait name", () => {
+  it("mantienen el índice FTS al día con un gist y un nombre de rasgo editados", () => {
     const db = openDb(":memory:");
     const ep = capture(db, { scope: "a", body: "body" });
     const { memory_id } = consolidate(db, { scope: "a", gist: "alpha", source_episode_ids: [ep.id] });
@@ -37,7 +37,7 @@ describe("memories_au and traits_au", () => {
     expect(hits("traits_fts", "delta")).toBe(1);
   });
 
-  it("an old database with the legacy triggers is upgraded on open", () => {
+  it("una base vieja con los disparadores heredados se actualiza al abrirla", () => {
     const dir = mkdtempSync(join(tmpdir(), "mismem-trg-"));
     try {
       const path = join(dir, "m.db");

@@ -29,7 +29,7 @@ describe("http-guard: loadAuth", () => {
 });
 
 describe("http-guard: httpPort", () => {
-  it("without MISMEM_HTTP_PORT listens on 3200", () => {
+  it("sin MISMEM_HTTP_PORT escucha en 3200", () => {
     expect(httpPort({})).toBe(3200);
   });
 
@@ -46,15 +46,15 @@ describe("http-guard: httpPort", () => {
 });
 
 describe("http-guard: bindHost", () => {
-  it("without MISMEM_HTTP_HOST binds loopback only", () => {
+  it("sin MISMEM_HTTP_HOST enlaza sólo loopback", () => {
     expect(bindHost({})).toBe("127.0.0.1");
   });
 
-  it("an empty value counts as undefined", () => {
+  it("un valor vacío cuenta como sin definir", () => {
     expect(bindHost({ MISMEM_HTTP_HOST: "" })).toBe("127.0.0.1");
   });
 
-  it("an explicit MISMEM_HTTP_HOST wins, which is how containers expose 0.0.0.0", () => {
+  it("un MISMEM_HTTP_HOST explícito gana, que es como los contenedores exponen 0.0.0.0", () => {
     expect(bindHost({ MISMEM_HTTP_HOST: "0.0.0.0" })).toBe("0.0.0.0");
   });
 });

@@ -25,7 +25,7 @@ function memoryFrom(scope: string, gist: string, bodies: string[]): { memoryId: 
 }
 
 describe("queries/stats", () => {
-  it("viewerStats counts each layer and keeps the newest episode", () => {
+  it("viewerStats cuenta cada capa y conserva el episodio más nuevo", () => {
     expect(viewerStats(db)).toEqual({
       counts: { episodes: 0, memories: 0, traits: 0, consolidated: 0 },
       topScopes: [],
@@ -44,7 +44,7 @@ describe("queries/stats", () => {
     expect(stats.last).toMatchObject({ scope: "b" });
   });
 
-  it("statsSummary keeps the CLI shape, filters by scope prefix and reports the range", () => {
+  it("statsSummary conserva la forma del CLI, filtra por prefijo de ámbito e informa del rango", () => {
     capture(db, { scope: "engram/uno", body: "uno" });
     capture(db, { scope: "engram/dos", body: "dos" });
     capture(db, { scope: "otro", body: "tres" });
@@ -65,7 +65,7 @@ describe("queries/stats", () => {
     expect(filtered.scopes.map((s) => s.scope).sort()).toEqual(["engram/dos", "engram/uno"]);
   });
 
-  it("ingestStats counts the layers the ingest CLI prints", () => {
+  it("ingestStats cuenta las capas que imprime el CLI de ingesta", () => {
     const { memoryId } = memoryFrom("a", "memoria", ["e1"]);
     crystallize(db, { scope: "a", name: "rasgo", evidence_memory_ids: [memoryId] });
 
@@ -76,7 +76,7 @@ describe("queries/stats", () => {
 });
 
 describe("queries/recent", () => {
-  it("returns the rows of each layer with the shape the viewer prints", () => {
+  it("devuelve las filas de cada capa con la forma que imprime el visor", () => {
     const episode = capture(db, { scope: "a", body: "un episodio" });
     const { memory_id: memoryId } = consolidate(db, { scope: "a", gist: "una memoria", source_episode_ids: [episode.id] });
     const trait = crystallize(db, { scope: "a", name: "un rasgo", evidence_memory_ids: [memoryId] });
@@ -95,7 +95,7 @@ describe("queries/recent", () => {
 });
 
 describe("queries/scopes", () => {
-  it("counts per layer and scope, leaving noise out of the memories", () => {
+  it("cuenta por capa y ámbito, dejando el ruido fuera de las memorias", () => {
     memoryFrom("a", "una", ["e1", "e2"]);
     memoryFrom("a", "[noise] ruido", ["e3"]);
     capture(db, { scope: "b", body: "pendiente" });
@@ -108,7 +108,7 @@ describe("queries/scopes", () => {
 });
 
 describe("queries/memories", () => {
-  it("lists memories with their source chain and hides noise unless asked", () => {
+  it("lista las memorias con su cadena de origen y esconde el ruido salvo que se pida", () => {
     const { memoryId, episodeIds } = memoryFrom("a", "con fuentes", ["e1", "e2"]);
     memoryFrom("a", "[pareto:l0] filtrada", ["e3"]);
     db.prepare("DELETE FROM episodes WHERE id = ?").run(episodeIds[0]);
@@ -128,7 +128,7 @@ describe("queries/memories", () => {
     expect(listMemories(db, { scope: "a", withNoise: true, limit: 1, offset: 1, at: Date.now() }).memories).toHaveLength(1);
   });
 
-  it("returns the memory, its episodes (marking the gone ones) and the traits that cite it", () => {
+  it("devuelve la memoria, sus episodios (marcando los que ya no están) y los rasgos que la citan", () => {
     const { memoryId, episodeIds } = memoryFrom("a", "la memoria", ["primero", "segundo"]);
     const trait = crystallize(db, { scope: "a", name: "el rasgo", evidence_memory_ids: [memoryId] });
     db.prepare("DELETE FROM episodes WHERE id = ?").run(episodeIds[0]);
@@ -146,7 +146,7 @@ describe("queries/memories", () => {
 });
 
 describe("queries/traits", () => {
-  it("returns the trait and its evidence, marking the memories that no longer exist", () => {
+  it("devuelve el rasgo y su evidencia, marcando las memorias que ya no existen", () => {
     const { memoryId } = memoryFrom("a", "evidencia", ["e1"]);
     const { memoryId: borrada } = memoryFrom("a", "la que se olvida", ["e2"]);
     const trait = crystallize(db, { scope: "a", name: "rasgo", evidence_memory_ids: [memoryId, borrada] });
@@ -168,7 +168,7 @@ describe("queries/graph", () => {
     withCoUse: false,
   } as const;
 
-  it("draws memories, traits and their evidence edges, and only marks a layer when it is cut", () => {
+  it("dibuja memorias, rasgos y sus aristas de evidencia, y sólo marca una capa cuando se recorta", () => {
     const { memoryId } = memoryFrom("a", "memoria", ["e1"]);
     const trait = crystallize(db, { scope: "a", name: "rasgo", evidence_memory_ids: [memoryId] });
 
@@ -187,7 +187,7 @@ describe("queries/graph", () => {
     expect(graphData(db, { ...base, at: Date.now(), caps: { memories: 1 } }).truncated.memories).toBe(true);
   });
 
-  it("adds the episode layer only when asked for and counts its total before cutting", () => {
+  it("añade la capa de episodios sólo cuando se pide y cuenta su total antes de recortar", () => {
     const { memoryId } = memoryFrom("a", "memoria", ["e1", "e2"]);
     crystallize(db, { scope: "a", name: "rasgo", evidence_memory_ids: [memoryId] });
 
@@ -216,7 +216,7 @@ describe("queries/graph", () => {
 });
 
 describe("queries/forget-impact", () => {
-  it("counts what forgetting a memory or a trait would take with it", () => {
+  it("cuenta lo que se llevaría por delante olvidar una memoria o un rasgo", () => {
     const { memoryId } = memoryFrom("a", "memoria", ["e1", "e2"]);
     const t1 = crystallize(db, { scope: "a", name: "uno", evidence_memory_ids: [memoryId] });
     crystallize(db, { scope: "a", name: "dos", evidence_memory_ids: [memoryId] });

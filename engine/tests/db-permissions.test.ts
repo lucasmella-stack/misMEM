@@ -18,7 +18,7 @@ describe.skipIf(!posix)("db-permissions: openDb", () => {
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
   });
 
-  it("creates the database file owner-only even with a permissive umask", () => {
+  it("crea el fichero de la base sólo para el dueño incluso con un umask permisivo", () => {
     const previous = process.umask(0o022);
     try {
       const path = join(tmp(), "mem.db");
@@ -29,7 +29,7 @@ describe.skipIf(!posix)("db-permissions: openDb", () => {
     }
   });
 
-  it("tightens a pre-existing world-readable file and its WAL sidecars", () => {
+  it("cierra los permisos de un fichero que ya existía legible por todos, y los de sus ficheros WAL", () => {
     const path = join(tmp(), "mem.db");
     const db = openDb(path);
     chmodSync(path, 0o644);
@@ -47,7 +47,7 @@ describe.skipIf(!posix)("db-permissions: openDb", () => {
     }
   });
 
-  it("creates a missing database directory owner-only", () => {
+  it("crea el directorio que falta sólo para el dueño", () => {
     const previousUmask = process.umask(0o022);
     const previousDb = process.env.MISMEM_DB;
     const dir = join(tmp(), "fresh");
@@ -62,11 +62,11 @@ describe.skipIf(!posix)("db-permissions: openDb", () => {
     }
   });
 
-  it("leaves :memory: alone", () => {
+  it("no toca :memory:", () => {
     expect(() => openDb(":memory:").close()).not.toThrow();
   });
 
-  it("does not chmod a directory that already exists", () => {
+  it("no hace chmod sobre un directorio que ya existe", () => {
     const dir = tmp();
     chmodSync(dir, 0o755);
     const previousDb = process.env.MISMEM_DB;

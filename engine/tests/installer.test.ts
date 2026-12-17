@@ -167,7 +167,7 @@ afterEach(async () => {
 });
 
 describe("withoutPnpm", () => {
-  it("keeps node when it shares a directory with pnpm, as in node:*-bookworm", async () => {
+  it("conserva node cuando comparte directorio con pnpm, como en node:*-bookworm", async () => {
     const box = sandbox();
     const shared = join(box.root, "shared");
     mkdirSync(shared);

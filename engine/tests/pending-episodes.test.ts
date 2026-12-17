@@ -13,8 +13,8 @@ beforeEach(() => {
   db = openDb(":memory:");
 });
 
-describe("pending episodes: one query behind the viewer and mem_context", () => {
-  it("both agree on membership and order, including episodes in the same millisecond", async () => {
+describe("episodios pendientes: una sola consulta detrás del visor y de mem_context", () => {
+  it("los dos coinciden en qué entra y en qué orden, incluso con episodios del mismo milisegundo", async () => {
     vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
     for (const body of ["one", "two", "three"]) capture(db, { scope: "a", body });
     const done = capture(db, { scope: "a", body: "done" });
@@ -34,7 +34,7 @@ describe("pending episodes: one query behind the viewer and mem_context", () => 
     expect(compat.hits.every((h) => h.layer === "episode")).toBe(true);
   });
 
-  it("keeps the mem_context payload shape (no consolidated_into) and its own limit clamp", async () => {
+  it("conserva la forma del payload de mem_context (sin consolidated_into) y su propio tope de limit", async () => {
     for (let i = 0; i < 3; i++) capture(db, { scope: "a", body: `e${i}` });
     const out = (await dispatchEngramTool(db, "mem_context", { limit: 1000 })) as { hits: Array<Record<string, unknown>> };
     expect(Object.keys(out.hits[0]!)).toEqual(["id", "scope", "text", "created_at", "layer"]);
@@ -42,7 +42,7 @@ describe("pending episodes: one query behind the viewer and mem_context", () => 
     expect(((await dispatchEngramTool(db, "mem_context", { limit: -5 })) as { hits: unknown[] }).hits).toHaveLength(1);
   });
 
-  it("count ignores limit and offset; the page honours them", async () => {
+  it("el recuento ignora limit y offset; la página los respeta", async () => {
     for (let i = 0; i < 5; i++) capture(db, { scope: "a", body: `e${i}` });
     expect(countPendingEpisodes(db, "a")).toBe(5);
     expect(countPendingEpisodes(db, null)).toBe(5);

@@ -17,7 +17,7 @@ vi.mock("node:fs", async (importOriginal) => {
 
 import { openDb } from "../src/store/db.js";
 
-describe("db-permissions-tolerated: openDb when chmod fails", () => {
+describe("db-permissions-tolerated: openDb cuando chmod falla", () => {
   let dir: string;
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "mismem-tol-"));
@@ -38,7 +38,7 @@ describe("db-permissions-tolerated: openDb when chmod fails", () => {
     },
   );
 
-  it("rethrows any other error such as EINVAL", () => {
+  it("relanza cualquier otro error, como EINVAL", () => {
     chmodError.code = "EINVAL";
     expect(() => openDb(join(dir, "mem.db"))).toThrow(/chmod failed/);
   });

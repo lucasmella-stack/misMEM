@@ -6,34 +6,34 @@ const header = (user: string, pass: string): string =>
   `Basic ${Buffer.from(`${user}:${pass}`, "utf8").toString("base64")}`;
 
 describe("http-guard: checkBasicAuth", () => {
-  it("lets everything through when no credentials are configured", () => {
+  it("deja pasar todo cuando no hay credenciales configuradas", () => {
     expect(checkBasicAuth(undefined, null)).toBe(true);
     expect(checkBasicAuth("Basic garbage", null)).toBe(true);
   });
 
-  it("accepts the right credentials, including a password that contains colons", () => {
+  it("acepta las credenciales correctas, incluso una contraseña con dos puntos", () => {
     expect(checkBasicAuth(header("brain", "s3cret:with:colons"), auth)).toBe(true);
   });
 
-  it("rejects a missing header", () => {
+  it("rechaza una cabecera que falta", () => {
     expect(checkBasicAuth(undefined, auth)).toBe(false);
   });
 
-  it("rejects a non-Basic scheme", () => {
+  it("rechaza un esquema que no es Basic", () => {
     expect(checkBasicAuth("Bearer s3cret", auth)).toBe(false);
   });
 
-  it("rejects a wrong user or a wrong password", () => {
+  it("rechaza un usuario o una contraseña equivocados", () => {
     expect(checkBasicAuth(header("other", "s3cret:with:colons"), auth)).toBe(false);
     expect(checkBasicAuth(header("brain", "nope"), auth)).toBe(false);
   });
 
-  it("rejects a value that is a prefix or an extension of the real one", () => {
+  it("rechaza un valor que es un prefijo o una extensión del real", () => {
     expect(checkBasicAuth(header("brain", "s3cret"), auth)).toBe(false);
     expect(checkBasicAuth(header("brain", "s3cret:with:colons!"), auth)).toBe(false);
   });
 
-  it("rejects a payload without a colon", () => {
+  it("rechaza un contenido sin dos puntos", () => {
     expect(checkBasicAuth(`Basic ${Buffer.from("brain").toString("base64")}`, auth)).toBe(false);
   });
 });

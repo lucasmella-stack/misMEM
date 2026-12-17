@@ -27,24 +27,24 @@ describe("env number parsing", () => {
     expect(envPositiveNumber(NAME, 42)).toBe(expected ?? 42);
   });
 
-  it("unset falls back", () => {
+  it("sin definir, cae al valor por defecto", () => {
     expect(envOptionalPositiveNumber(NAME)).toBeUndefined();
     expect(envPositiveNumber(NAME, 42)).toBe(42);
   });
 
-  it("is read on every call, not cached at import", () => {
+  it("se lee en cada llamada, no se cachea al importar", () => {
     process.env[NAME] = "5";
     expect(envPositiveNumber(NAME, 1)).toBe(5);
     process.env[NAME] = "6";
     expect(envPositiveNumber(NAME, 1)).toBe(6);
   });
 
-  it("reads the env it is given, so callers holding their own map stay testable", () => {
+  it("lee el entorno que recibe, así quien tiene su propio mapa sigue siendo comprobable", () => {
     expect(envPositiveNumber(NAME, 42, { [NAME]: "9" })).toBe(9);
     expect(envOptionalPositiveNumber(NAME, { [NAME]: "-9" })).toBeUndefined();
   });
 
-  it("salience half-life uses it: a valid value changes the decay, an invalid one keeps 90 days", () => {
+  it("la vida media de la saliencia lo usa: un valor válido cambia el decay, uno inválido deja 90 días", () => {
     const DAY = 86_400_000;
     process.env.MISMEM_SALIENCE_HALF_LIFE_DAYS = "10";
     expect(decayedSalience(1, 0, 10 * DAY)).toBeCloseTo(0.5);
@@ -69,12 +69,12 @@ describe("envNonNegativeNumber", () => {
     expect(envNonNegativeNumber(NAME, 24)).toBe(expected);
   });
 
-  it("unset falls back", () => {
+  it("sin definir, cae al valor por defecto", () => {
     expect(envNonNegativeNumber(NAME, 24)).toBe(24);
   });
 });
 
-describe("the hook thresholds read by used-cli", () => {
+describe("los umbrales de los hooks que lee used-cli", () => {
   // used-cli passes undefined to usageOptions when these are not set, and usage.ts then applies
   // its own defaults (0.2 and 3). 0 and "" used to be accepted and made every memory count as used.
   it.each(["0", "", "-1", "abc"])("MISMEM_HOOK_MIN_OVERLAP / MIN_SHARED = %j is ignored", (raw) => {

@@ -49,7 +49,7 @@ function generated(name: string): { properties: Record<string, Json>; required: 
 }
 
 describe("MCP inputSchema matches the Zod schema", () => {
-  it("covers every canonical tool", () => {
+  it("cubre cada herramienta canónica", () => {
     expect(CANONICAL_TOOLS.map((t) => t.name).sort()).toEqual(Object.keys(ZOD).sort());
   });
 
@@ -67,7 +67,7 @@ describe("MCP inputSchema matches the Zod schema", () => {
     });
   }
 
-  it("the arrays that Zod requires non-empty advertise minItems: 1", () => {
+  it("los arrays que Zod pide no vacíos anuncian minItems: 1", () => {
     const props = (name: string): Record<string, Record<string, unknown>> =>
       CANONICAL_TOOLS.find((t) => t.name === name)!.inputSchema.properties as unknown as Record<
         string,

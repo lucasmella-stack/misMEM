@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+### 179 descripciones de tests estaban en inglés
+
+- `AGENTS.md` pide las descripciones de `it()` y `describe()` en castellano neutro, y 179 de las 1246 (el
+  14 %) seguían en inglés, repartidas por 24 ficheros. Nada lo vigilaba: `comments.test.ts` sólo mira el
+  idioma de los comentarios, que es el contrario.
+- Traducidas las 179, sin tocar una sola línea de código: el diff son 179 cadenas y nada más.
+- Y lo que impide que vuelva a pasar: `engine/tests/test-language.test.ts` es el espejo de la regla `lang`
+  de `comments.test.ts`. Busca inglés en vez de castellano, porque exigir castellano marcaba como error los
+  180 `describe()` que sólo nombran una función (`describe("recallHybrid")`). Un verbo inglés en tercera
+  persona basta —ninguno en castellano acaba en `-s`—; las palabras funcionales necesitan dos, porque un
+  título puede citar un nombre inglés.
+
 ### CI se queda sin imágenes cuando Docker Hub corta las descargas anónimas
 
 - Cinco jobs arrancan una herramienta que vive en Docker Hub (hadolint, actionlint, gitleaks y la base

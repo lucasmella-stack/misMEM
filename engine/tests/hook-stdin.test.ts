@@ -12,8 +12,8 @@ function fakeStdin(isTTY: boolean): PassThrough {
 
 afterEach(() => Object.defineProperty(process, "stdin", real));
 
-describe("readStdin (shared by the inject and used hooks)", () => {
-  it("returns what was piped once stdin ends", async () => {
+describe("readStdin (compartido por los hooks de inject y de used)", () => {
+  it("devuelve lo que llegó por la tubería cuando stdin termina", async () => {
     const s = fakeStdin(false);
     const p = readStdin();
     s.write('{"prompt":"hola"}');
@@ -21,12 +21,12 @@ describe("readStdin (shared by the inject and used hooks)", () => {
     await expect(p).resolves.toBe('{"prompt":"hola"}');
   });
 
-  it("returns an empty string on a TTY without waiting", async () => {
+  it("devuelve una cadena vacía en un TTY sin esperar", async () => {
     fakeStdin(true);
     await expect(readStdin()).resolves.toBe("");
   });
 
-  it("gives up on a stdin nobody closes", async () => {
+  it("se rinde ante un stdin que nadie cierra", async () => {
     const s = fakeStdin(false);
     s.write("partial");
     const started = Date.now();
@@ -34,7 +34,7 @@ describe("readStdin (shared by the inject and used hooks)", () => {
     expect(Date.now() - started).toBeLessThan(4000);
   }, 6000);
 
-  it("resolves with what it has when stdin errors", async () => {
+  it("resuelve con lo que tiene cuando stdin da error", async () => {
     const s = fakeStdin(false);
     const p = readStdin();
     s.write("x");
