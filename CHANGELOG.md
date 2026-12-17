@@ -15,8 +15,26 @@
 - `docker.yml` le pasa los dos secretos a `ci.yml` uno por uno: un workflow llamado no los hereda, y
   `secrets: inherit` lo rechaza zizmor.
 
-## Sin publicar
+### La tabla de variables de `DEPLOY.md` mentía en dos defaults
 
+- `MISMEM_HOOK_MAX_MEMORIES` decía `3` y el código usa **5** (`docs/hooks.md` ya explicaba por qué es 5);
+  `MISMEM_HOOK_MIN_SHARED` decía `3` y el código usa **2**.
+- Faltaba `MISMEM_INSTALL_GEMMA_PORT`, que `scripts/install.sh` sí lee, cuando `AGENTS.md` dice que esa
+  tabla es la lista completa.
+- `CONTRIBUTING.md` decía que el agente propio corre los tests con `--testTimeout=20000`; son **180000**.
+- Y lo que impide que vuelva a pasar: `engine/tests/deploy-env.test.ts` compara los defaults de los hooks
+  que están en la tabla con las constantes del código, y comprueba que toda `MISMEM_INSTALL_*` que lea el
+  instalador esté documentada.
+### `crystallize` aceptaba por MCP evidencias que el visor rechazaba
+
+- La comprobación de que las memorias de la evidencia **existan** y sean **del mismo ámbito** vivía sólo en
+  el visor (`crystallizeFromUi`). Por MCP, `crystallize` sólo pasaba Zod: un modelo podía dejar un rasgo
+  apoyado en memorias inexistentes o de otro ámbito, que nadie puede leer desde ahí.
+- La regla baja a `engine/src/memory/crystallize.ts`, así que la usan los dos caminos y hay una sola copia.
+  El visor sigue respondiendo **400** con el mismo mensaje; por MCP sale como error de la herramienta.
+- De paso, la evidencia repetida **deja de contar dos veces**: la misma memoria citada dos veces es una
+  sola prueba, y antes sumaba 2 a la fuerza del rasgo por MCP (el visor ya la deduplicaba).
+- `memoryScopes` (en `queries/memories.ts`) se queda sin consumidor y se retira.
 ### El visor dejaba la página con 72.512 px de scroll vacío
 
 - Una memoria importada de ChatGPT deja **un ámbito por conversación**: la barra lateral pintaba
