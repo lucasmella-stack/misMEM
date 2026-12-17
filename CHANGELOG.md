@@ -2,6 +2,19 @@
 
 ## Sin publicar
 
+### CI se queda sin imágenes cuando Docker Hub corta las descargas anónimas
+
+- Cinco jobs arrancan una herramienta que vive en Docker Hub (hadolint, actionlint, gitleaks y la base
+  `node:22-alpine`). Se bajaban **sin cuenta**, por el cupo anónimo que se reparte entre los runners de la
+  misma IP: el 16 de diciembre de 2026 Docker Hub empezó a contestar `authentication required`, los cuatro
+  jobs murieron con código 125 **antes de revisar nada** y, como el ruleset de `main` los exige, bloquearon
+  los merges durante horas.
+- Ahora antes de cada descarga va `.github/actions/login-dockerhub`, con los secretos `DOCKERHUB_USER` y
+  `DOCKERHUB_TOKEN` (un token de sólo lectura). Sin secretos el login se salta y se baja como antes, así
+  que una PR desde un fork, que no recibe secretos, sigue funcionando igual.
+- `docker.yml` le pasa los dos secretos a `ci.yml` uno por uno: un workflow llamado no los hereda, y
+  `secrets: inherit` lo rechaza zizmor.
+
 ### La tabla de variables de `DEPLOY.md` mentía en dos defaults
 
 - `MISMEM_HOOK_MAX_MEMORIES` decía `3` y el código usa **5** (`docs/hooks.md` ya explicaba por qué es 5);
