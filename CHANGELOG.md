@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+## 0.9.5 — 2026-12-18
+
 ### 179 descripciones de tests estaban en inglés
 
 - `AGENTS.md` pide las descripciones de `it()` y `describe()` en castellano neutro, y 179 de las 1246 (el
