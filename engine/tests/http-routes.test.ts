@@ -402,4 +402,12 @@ describe("http/routes: salir desde el visor", () => {
     expect(res.headers.location).toBe("/login");
     expect(res.headers["set-cookie"]).toContain("Max-Age=0");
   });
+
+  it("/api/sync dice si sigue a un servidor, y pide la clave", async () => {
+    const auth = { authorization: basic("brain", "s3cret") };
+    expect(JSON.parse((await request(makeHandler(), "/api/sync", { headers: auth })).body)).toEqual({ enabled: false });
+    const following = makeHandler({ syncStatus: () => ({ enabled: true, ready: true }) });
+    expect(JSON.parse((await request(following, "/api/sync", { headers: auth })).body)).toEqual({ enabled: true, ready: true });
+    expect((await request(following, "/api/sync")).statusCode).toBe(401);
+  });
 });

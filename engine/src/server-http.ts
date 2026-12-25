@@ -15,6 +15,8 @@ import { createServer } from "./server-core.js";
 import { loginAssets, serveUi } from "./viewer-static.js";
 import { ForgetConfirmations, loadAllowDelete } from "./http/viewer/actions.js";
 import { ConsolidationJob } from "./consolidation/job.js";
+import { httpRemote } from "./sync/remote.js";
+import { SyncWorker } from "./sync/worker.js";
 
 const PORT = httpPort();
 const HOST = bindHost();
@@ -35,6 +37,17 @@ const consolidationJob = new ConsolidationJob(db);
 const ALLOW_DELETE = loadAllowDelete();
 const forgetConfirmations = new ForgetConfirmations();
 
+// A local copy that follows a server: only when it is told which one.
+let sync: SyncWorker | undefined;
+if (process.env.MISMEM_SYNC_URL) {
+  try {
+    sync = new SyncWorker(db, httpRemote(process.env.MISMEM_SYNC_URL, process.env.MISMEM_SYNC_AUTH_HEADER));
+  } catch (err) {
+    console.error(`[mismem-http] ${(err as Error).message}`);
+    process.exit(1);
+  }
+}
+
 const handler = createRequestHandler({
   attempts: new LoginAttempts(),
   loginCss: LOGIN_CSS,
@@ -46,6 +59,7 @@ const handler = createRequestHandler({
   job: consolidationJob,
   allowDelete: ALLOW_DELETE,
   confirmations: forgetConfirmations,
+  ...(sync ? { syncStatus: () => sync.status() } : {}),
   // Stateless: every request is independent, with its own server and transport, as in the
   // SDK's simpleStatelessStreamableHttp.ts example.
   handleMcp: async (req, res, parsedBody) => {
@@ -69,10 +83,12 @@ httpServer.listen(PORT, HOST, () => {
   console.log(
     `misMEM HTTP escuchando en http://${HOST}:${PORT} (mcp=/mcp viewer=/viewer)`,
   );
+  sync?.start();
 });
 
 const shutdown = (): void => {
   httpServer.close();
+  sync?.stop();
   db.close();
   process.exit(0);
 };
