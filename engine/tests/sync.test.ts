@@ -406,6 +406,34 @@ describe("la copia local", () => {
     expect(asked).toBe(2);
   });
 
+  it("una fecha guardada como texto por una versión vieja no frena la copia", async () => {
+    const id = memory(remoteDb, "de otra época");
+    remoteDb.prepare("UPDATE memories SET created_at = '2026-05-01T10:00:00.000Z' WHERE id = ?").run(id);
+    remoteDb.exec("INSERT INTO episodes (id, scope, body, created_at) VALUES ('viejo', 's', 'apunte viejo', '2026-05-01T10:00:00.000Z')");
+    memory(remoteDb, "de ahora");
+    const sync = worker();
+    await sync.round();
+    expect(sync.status()).toMatchObject({ ready: true, last_error: null });
+    expect(ids(db, "memories")).toEqual(ids(remoteDb, "memories"));
+    const at = Date.UTC(2026, 4, 1, 10);
+    expect(db.prepare("SELECT created_at FROM memories WHERE id = ?").get(id)).toEqual({ created_at: at });
+    expect(db.prepare("SELECT created_at FROM episodes WHERE id = 'viejo'").get()).toEqual({ created_at: at });
+  });
+
+  it("una fila que no se entiende se salta y se avisa: no deja afuera a las demás ni borra la que ya estaba", async () => {
+    const odd = memory(remoteDb, "la rara");
+    memory(remoteDb, "la buena");
+    const sync = worker();
+    await sync.round();
+    remoteDb.prepare("UPDATE memories SET created_at = 'ayer' WHERE id = ?").run(odd);
+    memory(remoteDb, "la nueva");
+    clock += 10 * MINUTE;
+    await sync.round();
+    expect(texts(db, "nueva")).toEqual(["la nueva"]);
+    expect(ids(db, "memories")).toHaveLength(3);
+    expect(sync.status()).toMatchObject({ ready: true, last_error: "1 filas del servidor no se pudieron leer" });
+  });
+
   it("con la clave equivocada lo dice y no toca nada", async () => {
     const sync = worker(httpRemote(url, "Basic mala"));
     await sync.round();

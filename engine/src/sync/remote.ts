@@ -10,14 +10,17 @@ const Stats = z.object({
   counts: z.object({ episodes: z.number(), memories: z.number(), traits: z.number(), consolidated: z.number() }),
   last: z.object({ id: z.string() }).nullable(),
 });
-const Base = z.object({ id: z.string().min(1), scope: z.string(), text: z.string(), created_at: z.number() });
+// Old databases hold a few dates as ISO text: SQLite does not enforce the column type.
+const Timestamp = z.union([z.number(), z.iso.datetime().transform((text) => Date.parse(text))]);
+const Id = z.object({ id: z.string().min(1) });
+const Base = Id.extend({ scope: z.string(), text: z.string(), created_at: Timestamp });
 const RemoteMemory = Base.extend({
   details: z.string().nullable(),
   salience: z.number(),
   use_count: z.number(),
-  last_accessed_at: z.number().nullable(),
+  last_accessed_at: Timestamp.nullable(),
 });
-const RemoteTrait = Base.extend({ strength: z.number(), polarity: z.string(), updated_at: z.number() });
+const RemoteTrait = Base.extend({ strength: z.number(), polarity: z.string(), updated_at: Timestamp });
 
 export type RemoteStats = z.infer<typeof Stats>;
 export type RemoteEpisode = z.infer<typeof Base>;
@@ -27,6 +30,8 @@ export type RemoteTrait = z.infer<typeof RemoteTrait>;
 /** Every row of a layer. `complete` is false when the server changed while it was being paged. */
 export interface Listing<T> {
   rows: T[];
+  /** Every id the server listed, readable or not: a row that cannot be read is still there. */
+  present: ReadonlySet<string>;
   complete: boolean;
 }
 
@@ -83,17 +88,23 @@ export function httpRemote(rawUrl: string, authHeader: string | undefined): Remo
 
   async function list<T extends { id: string }>(path: string, field: string, row: z.ZodType<T>): Promise<Listing<T>> {
     const byId = new Map<string, T>();
+    const present = new Set<string>();
     const totals = new Set<number>();
     for (let offset = 0; ; offset += PAGE_SIZE) {
-      const before = byId.size;
+      const before = present.size;
       const page = (await (await send(`${path}limit=${PAGE_SIZE}&offset=${offset}`)).json()) as Record<string, unknown>;
-      const rows = z.array(row).parse(page[field]);
+      const rows = z.array(Id.loose()).parse(page[field]);
       totals.add(z.number().parse(page.total));
-      for (const item of rows) byId.set(item.id, item);
+      for (const raw of rows) {
+        present.add(raw.id);
+        // One odd row must not leave thousands out.
+        const item = row.safeParse(raw);
+        if (item.success) byId.set(raw.id, item.data);
+      }
       // Nothing new in a full page: this server does not know how to page.
-      if (rows.length < PAGE_SIZE || byId.size === before) break;
+      if (rows.length < PAGE_SIZE || present.size === before) break;
     }
-    return { rows: [...byId.values()], complete: totals.size === 1 && totals.has(byId.size) };
+    return { rows: [...byId.values()], present, complete: totals.size === 1 && totals.has(present.size) };
   }
 
   return {

@@ -5,7 +5,7 @@ import type { Database as DB } from "better-sqlite3";
 import { embedTexts, loadEmbeddingConfig, type EmbedFn, type EmbeddingConfig } from "../embeddings/provider.js";
 import { embedPendingMemories } from "../embeddings/store.js";
 import { readMeta, writeMeta } from "../store/meta.js";
-import { RejectedError, type Remote, type RemoteStats } from "./remote.js";
+import { type Listing, RejectedError, type Remote, type RemoteStats } from "./remote.js";
 import {
   applyEpisodes,
   applyMemories,
@@ -85,6 +85,8 @@ export class SyncWorker {
   private stopped = false;
   private lastError: string | null = null;
   private semantic = false;
+  /** Rows of the last reading of each layer that this version could not understand. */
+  private readonly unreadable = new Map<string, number>();
 
   constructor(
     private readonly db: DB,
@@ -128,7 +130,7 @@ export class SyncWorker {
       this.checkOrigin();
       const refused = await this.push();
       if (this.now() - this.time(PULLED_AT) >= PULL_EVERY_MS) await this.pull();
-      this.lastError = refused;
+      this.lastError = refused ?? this.unreadableNotice();
     } catch (err) {
       this.lastError = err instanceof Error ? err.message : String(err);
     }
@@ -178,9 +180,9 @@ export class SyncWorker {
 
     // Memories first: they are the layer that can tell this is not the server the copy came from.
     const layers = [
-      ["memory", async () => this.apply(await this.remote.memories(), (l) => applyMemories(this.db, l, at))],
-      ["trait", async () => this.apply(await this.remote.traits(), (l) => applyTraits(this.db, l))],
-      ["episode", async () => this.apply(await this.remote.episodes(), (l) => applyEpisodes(this.db, l))],
+      ["memory", async () => this.apply("memory", await this.remote.memories(), (l) => applyMemories(this.db, l, at))],
+      ["trait", async () => this.apply("trait", await this.remote.traits(), (l) => applyTraits(this.db, l))],
+      ["episode", async () => this.apply("episode", await this.remote.episodes(), (l) => applyEpisodes(this.db, l))],
     ] as const;
     for (const [layer, refresh] of layers) {
       const key = `sync:${layer}`;
@@ -197,9 +199,15 @@ export class SyncWorker {
     if (full && complete) writeMeta(this.db, FULL_AT, String(at));
   }
 
-  private apply<T extends { complete: boolean }>(listing: T, write: (listing: T) => void): boolean {
+  private apply<T>(layer: string, listing: Listing<T>, write: (listing: Listing<T>) => void): boolean {
     if (!this.stopped) write(listing);
+    this.unreadable.set(layer, listing.present.size - listing.rows.length);
     return listing.complete;
+  }
+
+  private unreadableNotice(): string | null {
+    const count = [...this.unreadable.values()].reduce((sum, n) => sum + n, 0);
+    return count > 0 ? `${count} filas del servidor no se pudieron leer` : null;
   }
 
   private async embedBacklog(): Promise<void> {

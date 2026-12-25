@@ -80,12 +80,12 @@ function removeMissing(db: DB, layer: SyncLayer, present: ReadonlySet<string>): 
 function applyListing<T extends { id: string }>(
   db: DB,
   layer: SyncLayer,
-  { rows, complete }: Listing<T>,
+  { rows, present, complete }: Listing<T>,
   save: (row: T) => void,
 ): void {
   db.transaction(() => {
     // Without the whole list there is no telling what is missing from it.
-    if (complete) removeMissing(db, layer, new Set(rows.map((row) => row.id)));
+    if (complete) removeMissing(db, layer, present);
     for (const row of rows) {
       save(row);
       remember(db, layer, row.id);
