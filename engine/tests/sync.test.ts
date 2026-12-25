@@ -358,6 +358,54 @@ describe("la copia local", () => {
     expect(sync.status()).toMatchObject({ ready: true, semantic: false });
   });
 
+  it("la copia de un servidor no se mezcla con otro", async () => {
+    memory(remoteDb, "de la tienda");
+    await worker().round();
+    const otherDb = openDb(":memory:");
+    memory(otherDb, "de otra persona");
+    capture(db, { scope: "tienda", body: "privado" });
+    const other = await serve(otherDb);
+    const sync = worker(httpRemote(`http://127.0.0.1:${(other.address() as AddressInfo).port}`, HEADER));
+    clock += 10 * MINUTE;
+    await sync.round();
+    await close(other);
+    expect(sync.status().last_error).toMatch(/otro servidor/);
+    expect(texts(db, "tienda")).toEqual(["de la tienda"]);
+    expect(texts(otherDb, "privado")).toEqual([]);
+  });
+
+  it("lo escrito y consolidado acá antes de subir también llega", async () => {
+    memory(db, "ordenado sin red");
+    const sync = worker();
+    expect(sync.status().pending).toBe(1);
+    await sync.round();
+    expect(texts(remoteDb, "origen")).toEqual(["origen de ordenado sin red"]);
+    expect(sync.status().pending).toBe(0);
+  });
+
+  it("un servidor que ignora las páginas no la deja leyendo para siempre", async () => {
+    const page = Array.from({ length: 200 }, (_, i) => ({
+      id: `m${i}`,
+      scope: "s",
+      text: `t${i}`,
+      created_at: 1,
+      details: null,
+      salience: 1,
+      use_count: 0,
+      last_accessed_at: null,
+    }));
+    let asked = 0;
+    const deaf = createHttpServer((_req, res) => {
+      if (++asked > 5) return void res.destroy();
+      res.end(JSON.stringify({ total: 900, memories: page }));
+    });
+    await new Promise<void>((done) => deaf.listen(0, "127.0.0.1", done));
+    const listing = await httpRemote(`http://127.0.0.1:${(deaf.address() as AddressInfo).port}`, HEADER).memories();
+    await close(deaf);
+    expect(listing).toMatchObject({ complete: false });
+    expect(asked).toBe(2);
+  });
+
   it("con la clave equivocada lo dice y no toca nada", async () => {
     const sync = worker(httpRemote(url, "Basic mala"));
     await sync.round();

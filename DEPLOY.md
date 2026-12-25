@@ -477,8 +477,9 @@ guardar se resuelven en la copia, sin red de por medio, y en segundo plano:
   el id que le da el servidor. Su fecha allá es la de subida.
 - **Baja** cada 5 minutos la capa que cambió (memorias, rasgos y episodios pendientes) y borra lo que el
   servidor ya no tiene. Cada 6 horas lee todo, porque una corrección no cambia los totales.
-- **No borra a ciegas**: si al servidor le falta de golpe más de la mitad de las memorias, la copia queda
-  como está y `last_error` lo dice.
+- **No borra a ciegas**: si al servidor le falta de golpe más de la mitad de las memorias (y más de 20), la
+  copia queda como está y `last_error` lo dice. Una copia es de un solo servidor: para seguir a otro, otra
+  `MISMEM_DB`.
 
 Los vectores no se copian: se calculan en la máquina, de a pocos, y la primera vez pueden tardar horas en una
 computadora sin GPU. Mientras tanto la copia busca sólo por palabras.

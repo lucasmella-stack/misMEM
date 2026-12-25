@@ -39,6 +39,7 @@ const SEMANTIC_LAG = 0.05;
 
 const PULLED_AT = "sync:pulled_at";
 const FULL_AT = "sync:full_at";
+const ORIGIN = "sync:origin";
 
 /**
  * One text past the model context makes the embedder refuse its whole batch, and the same rows
@@ -124,6 +125,7 @@ export class SyncWorker {
     if (this.running) return;
     this.running = true;
     try {
+      this.checkOrigin();
       const refused = await this.push();
       if (this.now() - this.time(PULLED_AT) >= PULL_EVERY_MS) await this.pull();
       this.lastError = refused;
@@ -141,6 +143,15 @@ export class SyncWorker {
 
   private time(key: string): number {
     return Number(readMeta(this.db, key) ?? 0) || 0;
+  }
+
+  /** Following another server with the same file would mix two memories, one way and the other. */
+  private checkOrigin(): void {
+    const origin = readMeta(this.db, ORIGIN);
+    if (origin === undefined) writeMeta(this.db, ORIGIN, this.remote.origin);
+    else if (origin !== this.remote.origin) {
+      throw new Error(`esta copia es de otro servidor (${origin}): para seguir a uno nuevo, usar otra MISMEM_DB`);
+    }
   }
 
   /** One refused episode must not hold back the ones behind it; the reason is returned. */

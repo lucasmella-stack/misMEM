@@ -19,7 +19,7 @@ export interface OutgoingEpisode {
 }
 
 const UNSENT =
-  "consolidated_into IS NULL AND NOT EXISTS (SELECT 1 FROM sync_rows s WHERE s.layer = 'episode' AND s.id = episodes.id)";
+  "NOT EXISTS (SELECT 1 FROM sync_rows s WHERE s.layer = 'episode' AND s.id = episodes.id)";
 
 export function unsentEpisodes(db: DB, limit: number): OutgoingEpisode[] {
   return db

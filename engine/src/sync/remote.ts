@@ -31,6 +31,8 @@ export interface Listing<T> {
 }
 
 export interface Remote {
+  /** Which server this is: a copy belongs to one. */
+  origin: string;
   stats(): Promise<RemoteStats>;
   memories(): Promise<Listing<RemoteMemory>>;
   traits(): Promise<Listing<RemoteTrait>>;
@@ -83,16 +85,19 @@ export function httpRemote(rawUrl: string, authHeader: string | undefined): Remo
     const byId = new Map<string, T>();
     const totals = new Set<number>();
     for (let offset = 0; ; offset += PAGE_SIZE) {
+      const before = byId.size;
       const page = (await (await send(`${path}limit=${PAGE_SIZE}&offset=${offset}`)).json()) as Record<string, unknown>;
       const rows = z.array(row).parse(page[field]);
       totals.add(z.number().parse(page.total));
       for (const item of rows) byId.set(item.id, item);
-      if (rows.length < PAGE_SIZE) break;
+      // Nothing new in a full page: this server does not know how to page.
+      if (rows.length < PAGE_SIZE || byId.size === before) break;
     }
     return { rows: [...byId.values()], complete: totals.size === 1 && totals.has(byId.size) };
   }
 
   return {
+    origin: base,
     stats: async () => Stats.parse(await (await send("/api/stats")).json()),
     memories: () => list("/api/memories?", "memories", RemoteMemory),
     traits: () => list("/api/recent?layer=trait&", "rows", RemoteTrait),
