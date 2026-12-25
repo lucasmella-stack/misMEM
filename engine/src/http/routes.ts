@@ -39,6 +39,8 @@ export interface HttpRoutesDeps {
   job: ConsolidationJob;
   allowDelete: boolean;
   confirmations: ForgetConfirmations;
+  /** How far a local replica is from the server it follows; absent when it follows none. */
+  syncStatus?: () => object;
   /** Answers /mcp once authorized and with the body read; the transport lives in the root. */
   handleMcp: (req: IncomingMessage, res: ServerResponse, parsedBody: unknown) => Promise<void>;
   /** The compiled interface; it lives in the root because it reads dist/ui. */
@@ -55,7 +57,7 @@ export type RequestHandler = (req: IncomingMessage, res: ServerResponse) => Prom
 
 export function createRequestHandler(deps: HttpRoutesDeps): RequestHandler {
   const { db, auth, allowedHosts, maxBodyBytes, job, allowDelete, confirmations, handleMcp, serveUi } = deps;
-  const { attempts, loginCss, loginAssets } = deps;
+  const { attempts, loginCss, loginAssets, syncStatus } = deps;
 
   return async (req, res) => {
     try {
@@ -173,6 +175,7 @@ export function createRequestHandler(deps: HttpRoutesDeps): RequestHandler {
         // out would promise something that is not there.
         if (url.pathname === "/api/session") return jsonPlain(res, 200, { active: auth !== null });
         if (url.pathname === "/api/stats") return handleStats(db, res);
+        if (url.pathname === "/api/sync") return json(res, 200, syncStatus?.() ?? { enabled: false });
         if (url.pathname === "/api/recent") return handleRecent(db, res, url);
         if (url.pathname === "/api/search") {
           await handleSearch(db, res, url);

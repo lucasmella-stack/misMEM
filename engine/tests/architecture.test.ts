@@ -61,6 +61,7 @@ const ALLOWED: Record<string, string[]> = {
   ingest: ["domain", "store", "memory"],
   export: ["domain", "store", "queries", "memory"],
   hooks: ["domain", "store", "memory", "recall"],
+  sync: ["domain", "store", "embeddings"],
   mcp: ["domain", "store", "embeddings", "memory", "recall", "queries"],
   http: ["domain", "store", "embeddings", "memory", "recall", "queries", "consolidation"],
 };

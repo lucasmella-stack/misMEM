@@ -353,6 +353,8 @@ Los defaults son los del código (`engine/src`).
 | `MISMEM_LOGIN_MAX_BODY_BYTES` | `4096` | Tope del cuerpo de `POST /login`. Nadie entra con más que eso |
 | `MISMEM_VIEWER_ALLOW_DELETE` | apagado | `1` deja que la interfaz olvide memorias y rasgos, siempre en dos pasos con confirmación. Apagado, esos dos POST responden 403; corregir, deshacer una consolidación y cristalizar no dependen de él |
 | `MISMEM_AUTH_USER` / `MISMEM_AUTH_PASS` | — | BasicAuth nativa. Sin ninguna, **sin auth**; con una sola, el servidor no arranca |
+| `MISMEM_SYNC_URL` | sin definir | Sigue a otro misMEM y mantiene acá una copia: ver [Copia local](#copia-local-de-un-servidor). Tiene que ser `https`, salvo que sea esta misma máquina |
+| `MISMEM_SYNC_AUTH_HEADER` | sin definir | Cabecera `Authorization` completa para `MISMEM_SYNC_URL` |
 | `MISMEM_SALIENCE_HALF_LIFE_DAYS` | `90` | Días en que una memoria sin uso pierde la mitad de su saliencia |
 | `MISMEM_REINFORCE_ON_RECALL` | `on` | `off` deja de reforzar lo que el recall devuelve; la saliencia pasa a subir sólo con `reinforce`. Ver "Refuerzo por uso" |
 
@@ -464,6 +466,29 @@ Sin default: si falta una de las dos (como variable o como parámetro del script
 | `MISMEM_CONSOLIDATION_UNCITED_STRIKES` | `3` | Tandas en que el LLM puede leer un episodio sin citarlo antes de darlo por ruido |
 
 ---
+
+
+## Copia local de un servidor
+
+Con `MISMEM_SYNC_URL`, `mismem-http` deja de ser una base suelta y pasa a seguir a un servidor. Buscar y
+guardar se resuelven en la copia, sin red de por medio, y en segundo plano:
+
+- **Sube** cada 30 s los episodios escritos acá. El servidor descarta los que ya tenía, y el episodio toma
+  el id que le da el servidor. Su fecha allá es la de subida.
+- **Baja** cada 5 minutos la capa que cambió (memorias, rasgos y episodios pendientes) y borra lo que el
+  servidor ya no tiene. Cada 6 horas lee todo, porque una corrección no cambia los totales.
+- **No borra a ciegas**: si al servidor le falta de golpe más de la mitad de las memorias, la copia queda
+  como está y `last_error` lo dice.
+
+Los vectores no se copian: se calculan en la máquina, de a pocos, y la primera vez pueden tardar horas en una
+computadora sin GPU. Mientras tanto la copia busca sólo por palabras.
+
+`GET /api/sync` informa `ready` (terminó la primera copia), `semantic` (ya busca por significado), `pending` (episodios sin subir), `pulled_at` y
+`last_error`. El servidor no necesita ningún cambio. Lo que se consolida, cristaliza, corrige u olvida se
+hace en el servidor: esos cambios hechos en la copia no suben. La copia no trae de qué episodios salió cada memoria.
+
+La copia guarda la memoria entera: si la máquina la usa más de una persona, definir `MISMEM_AUTH_USER` y
+`MISMEM_AUTH_PASS`, porque cualquiera con sesión en ella llega a `127.0.0.1`.
 
 ## Checklist final
 

@@ -67,6 +67,13 @@ CREATE TABLE IF NOT EXISTS meta (
   value TEXT NOT NULL
 );
 
+-- Rows of a local replica that the server it follows knows about (src/sync). Empty elsewhere.
+CREATE TABLE IF NOT EXISTS sync_rows (
+  layer TEXT NOT NULL,
+  id    TEXT NOT NULL,
+  PRIMARY KEY (layer, id)
+) WITHOUT ROWID;
+
 CREATE TABLE IF NOT EXISTS traits (
   id                   TEXT PRIMARY KEY,
   scope                TEXT NOT NULL,

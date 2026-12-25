@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+### Una copia local que sigue a un servidor
+
+- Cada `recall` viajaba hasta el servidor, y sin red no había memoria. Con `MISMEM_SYNC_URL`, `mismem-http`
+  mantiene una copia local: busca y guarda en ella, sube lo nuevo y baja lo que cambió. El servidor no
+  necesita ningún cambio. Ver `DEPLOY.md`, «Copia local de un servidor».
+- `GET /api/sync` dice si la primera copia terminó, si ya busca por significado, cuántos episodios faltan subir y el último error.
+
 ## 0.9.5 — 2026-12-18
 
 ### 179 descripciones de tests estaban en inglés
