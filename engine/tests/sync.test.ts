@@ -11,7 +11,7 @@ import { capture } from "../src/memory/capture.js";
 import { consolidate } from "../src/memory/consolidate.js";
 import { crystallize } from "../src/memory/crystallize.js";
 import { recall } from "../src/recall/recall.js";
-import type { BackfillStats, embedPendingMemories } from "../src/embeddings/store.js";
+import { embedPendingMemories, type BackfillStats } from "../src/embeddings/store.js";
 import { createServer } from "../src/server-core.js";
 import { openDb } from "../src/store/db.js";
 import { httpRemote, RejectedError, remoteBase, type Remote } from "../src/sync/remote.js";
@@ -317,6 +317,30 @@ describe("la copia local", () => {
     expect(sync.status()).toMatchObject({ ready: true, semantic: false });
     await sync.round();
     expect(sync.status()).toMatchObject({ ready: true, semantic: true });
+  });
+
+  it("un texto que el servidor de vectores rechaza por largo no deja a los demás sin vector", async () => {
+    // llama-server refuses the whole request when one text does not fit in the model context.
+    const embedder = createHttpServer((req, res) => {
+      let body = "";
+      req.on("data", (chunk) => (body += chunk));
+      req.on("end", () => {
+        const { input } = JSON.parse(body) as { input: string[] };
+        if (input.some((text) => text.length > 2000)) return void res.writeHead(400).end();
+        res.end(JSON.stringify({ data: input.map((_, index) => ({ index, embedding: [1, index + 1] })) }));
+      });
+    });
+    await new Promise<void>((done) => embedder.listen(0, "127.0.0.1", done));
+    vi.stubEnv("MISMEM_EMBEDDINGS", "auto");
+    vi.stubEnv("MISMEM_EMBEDDING_URL", `http://127.0.0.1:${(embedder.address() as AddressInfo).port}`);
+    embed.mockImplementation(embedPendingMemories);
+    for (let i = 0; i < 6; i++) memory(remoteDb, `${"{}[]".repeat(900)} ${i}`);
+    for (let i = 0; i < 6; i++) memory(remoteDb, `regla corta ${i}`);
+    const sync = worker();
+    await sync.round();
+    await close(embedder);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM memory_embeddings").get()).toEqual({ n: 12 });
+    expect(sync.status().semantic).toBe(true);
   });
 
   it("sin quien calcule vectores no dice que busca por significado", async () => {

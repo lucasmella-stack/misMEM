@@ -2,7 +2,7 @@
 // here, then brings what changed there. Being offline is a normal state, not a failure: recall
 // and capture keep working on the local copy and the next round tries again.
 import type { Database as DB } from "better-sqlite3";
-import { embedTexts, loadEmbeddingConfig } from "../embeddings/provider.js";
+import { embedTexts, loadEmbeddingConfig, type EmbedFn, type EmbeddingConfig } from "../embeddings/provider.js";
 import { embedPendingMemories } from "../embeddings/store.js";
 import { readMeta, writeMeta } from "../store/meta.js";
 import { RejectedError, type Remote, type RemoteStats } from "./remote.js";
@@ -32,11 +32,30 @@ const PUSH_BATCH = 100;
 const EMBED_ROWS = 4;
 const EMBED_TIMEOUT_MS = 60_000;
 const EMBED_BUDGET_MS = ROUND_MS / 2;
+/** Fits in the context of EmbeddingGemma (2048 tokens) even as dense text such as JSON. */
+const SHORT_CHARS = 1500;
 /** Up to one memory in twenty without a vector is the ordinary lag of a night of consolidation. */
 const SEMANTIC_LAG = 0.05;
 
 const PULLED_AT = "sync:pulled_at";
 const FULL_AT = "sync:full_at";
+
+/**
+ * One text past the model context makes the embedder refuse its whole batch, and the same rows
+ * would come first forever. That text goes alone and, if needed, only its beginning does.
+ */
+async function embedOrShorten(texts: string[], cfg: EmbeddingConfig): ReturnType<EmbedFn> {
+  const together = await embedTexts(texts, cfg);
+  if (together) return together;
+  const vectors: Array<Float32Array | null> = [];
+  for (const text of texts) {
+    const alone = (await embedTexts([text], cfg)) ?? (await embedTexts([text.slice(0, SHORT_CHARS)], cfg));
+    // Not even a short one: it is the embedder that is missing, not a text that is too long.
+    if (!alone) return null;
+    vectors.push(alone[0] ?? null);
+  }
+  return vectors;
+}
 
 export interface SyncStatus {
   enabled: boolean;
@@ -175,13 +194,12 @@ export class SyncWorker {
   private async embedBacklog(): Promise<void> {
     const cfg = { ...loadEmbeddingConfig(), timeoutMs: EMBED_TIMEOUT_MS };
     const until = this.now() + EMBED_BUDGET_MS;
-    const opts = { maxRows: EMBED_ROWS, embedFn: (texts: string[]) => embedTexts(texts, cfg) };
+    const opts = { maxRows: EMBED_ROWS, embedFn: (texts: string[]) => embedOrShorten(texts, cfg) };
     do {
-      const { pending, embedded, reembedded, layers } = await this.embed(this.db, opts);
+      const { pending, embedded, layers } = await this.embed(this.db, opts);
       if (this.stopped) return;
-      const done = embedded + reembedded;
-      this.semantic = cfg.enabled && pending - done <= countMemories(this.db) * SEMANTIC_LAG;
-      if (done + layers.embedded === 0) return;
+      this.semantic = cfg.enabled && pending - embedded <= countMemories(this.db) * SEMANTIC_LAG;
+      if (embedded + layers.embedded === 0) return;
     } while (this.now() < until);
   }
 }
