@@ -486,7 +486,8 @@ computadora sin GPU. Mientras tanto la copia busca sólo por palabras.
 
 `GET /api/sync` informa `ready` (terminó la primera copia), `semantic` (ya busca por significado), `pending` (episodios sin subir), `pulled_at` y
 `last_error`. El servidor no necesita ningún cambio. Lo que se consolida, cristaliza, corrige u olvida se
-hace en el servidor: esos cambios hechos en la copia no suben. La copia no trae de qué episodios salió cada memoria.
+hace en el servidor: esos cambios hechos en la copia no suben. Buscar en la copia tampoco suma uso en el
+servidor, así que allá esa memoria no se refuerza. La copia no trae de qué episodios salió cada memoria.
 
 La copia guarda la memoria entera: si la máquina la usa más de una persona, definir `MISMEM_AUTH_USER` y
 `MISMEM_AUTH_PASS`, porque cualquiera con sesión en ella llega a `127.0.0.1`.
